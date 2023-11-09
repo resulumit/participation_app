@@ -18,6 +18,6 @@ The data for this application is derived from two publicly available sources:
 
 - "Age" and "Household Income": The subgroups for these variables were created using the median values across all observations --- respectively 48 and 5.
 
-### App Creator:
+### App:
 
-This application was created by [Resul Umit](https://resulumit.com/) (2023) for educational purposes.
+This application was created by [Resul Umit](https://resulumit.com/) (2023) for educational purposes. The code behind the app is available at [https://github.com/resulumit/participation_app]().
