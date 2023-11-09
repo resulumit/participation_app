@@ -20,4 +20,4 @@ The data for this application is derived from two publicly available sources:
 
 ### App:
 
-This application was created by [Resul Umit](https://resulumit.com/) (2023) for educational purposes. The code behind the app is available at [https://github.com/resulumit/participation_app]().
+This application was developed by [Resul Umit](https://resulumit.com/) (2023) for teaching and learning purposes. The code behind the app is available at [https://github.com/resulumit/participation_app]().

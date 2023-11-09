@@ -45,7 +45,11 @@ participation_labels <- c(
 ui <- fluidPage(
         
         # Application title
-        titlePanel("Analyse Political Participation in Europe"),
+        titlePanel("Political Participation in Europe"),
+        
+        # Help text ----
+        helpText("An app that visualises data on political participation in Europe", HTML("&mdash;"),
+                 "by", a("Resul Umit", href = "https://resulumit.com")),
         
         # Sidebar layout with input
         sidebarLayout(
