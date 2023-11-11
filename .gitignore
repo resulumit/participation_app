@@ -5,7 +5,7 @@
 .DS_Store
 
 participation_app.Rproj
-
+rsconnect/
 data_raw/
 ess.Rdata
 ess_means.Rdata

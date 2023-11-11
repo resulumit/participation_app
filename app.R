@@ -235,7 +235,7 @@ ui <- fluidPage(
                                 # Regions Dropdown
                                 conditionalPanel(
                                         condition = "input.levelOfAnalysis3 == 'region'",
-                                        pickerInput("regionsDropdown2", 
+                                        pickerInput("regionsDropdown3", 
                                                     label = "Regions", 
                                                     choices = sort(c("Western Europe", "Central and Eastern Europe", 
                                                                      "Northern Europe", "Southern Europe")),
@@ -248,7 +248,7 @@ ui <- fluidPage(
                                 # Countries Dropdown
                                 conditionalPanel(
                                         condition = "input.levelOfAnalysis3 == 'country'",
-                                        pickerInput("countriesDropdown2", 
+                                        pickerInput("countriesDropdown3", 
                                                     label = "Countries", 
                                                     choices = sort(c("Belgium", "Bulgaria", "Switzerland", "Czechia", "Estonia", 
                                                                      "Finland", "France", "United Kingdom", "Greece", "Croatia", 
@@ -393,32 +393,19 @@ server <- function(input, output, session) {
                                         scale_color_discrete(labels = participation_labels)
                                 
                                 
-                                if (input$levelOfAnalysis1 == "region") {
+                                if (input$levelOfAnalysis1 == "europe") {
                                         
-                                        plot <- plot + facet_wrap(~region)
+                                        plotHeight <- 600
+                                        
+                                } else if (input$levelOfAnalysis1 == "region") {
+                                      
+                                        plot <- plot + facet_wrap(~region, ncol = 2)
+                                        plotHeight <- max(400, ceiling(length(input$regionsDropdown1) / 2) * 400)
                                         
                                 } else if (input$levelOfAnalysis1 == "country") {
                                         
-                                        plot <- plot + facet_wrap(~country, nrow = 10)
-                                }
-                                
-                                # Check if the level of analysis is 'Countries' and set height accordingly
-                                if (input$levelOfAnalysis1 == "country") {
-                                        
-                                        plot <- plot + facet_wrap(~country, nrow = 10)
-                                        # Set a larger height for the plot when faceted by country
-                                        plotHeight <- 400 # Adjust the height value as needed
-                                        
-                                } else if (input$levelOfAnalysis1 == "region") {
-                                        
-                                        plot <- plot + facet_wrap(~region)
-                                        # Use default height when faceted by region
-                                        plotHeight <- 200 # Adjust the height value as needed
-                                        
-                                } else {
-                                        
-                                        # Use default height for other cases
-                                        plotHeight <- 200 # Adjust the height value as needed
+                                        plot <- plot + facet_wrap(~country, ncol = 4)
+                                        plotHeight <- max(400, ceiling(length(input$countriesDropdown1) / 4) * 400)
                                 }
                                 
                                 # Return the plot with the specified height
@@ -427,13 +414,17 @@ server <- function(input, output, session) {
                         }, height = function() { 
                                 
                                 # Use reactive to return the height based on the input$levelOfAnalysis1 value
-                                if (input$levelOfAnalysis1 == "country") {
+                                if (input$levelOfAnalysis1 == "europe") {
                                         
-                                        return(2000) # This should match the plotHeight for "Countries" above
+                                        return(600) # This should match the plotHeight for "countries" above
                                
-                                 } else {
+                                 } else if (input$levelOfAnalysis1 == "region")  {
                                          
-                                        return(800) # This should match the default plotHeight above
+                                        return(max(400, ceiling(length(input$regionsDropdown1) / 2) * 400))
+                                         
+                                 } else if (input$levelOfAnalysis1 == "country") {
+                                         
+                                         return(max(400, ceiling(length(input$countriesDropdown1) / 4) * 400))  
                                 }
                         })
                         
@@ -741,31 +732,39 @@ server <- function(input, output, session) {
                                 }
                                 
                                 
-                                # Check if the level of analysis is 'Countries' and set height accordingly
-                                if (input$levelOfAnalysis2 == "country") {
-                                        plot <- plot + facet_wrap(~country)
-                                        # Set a larger height for the plot when faceted by country
-                                        plotHeight <- 1500 # Adjust the height value as needed
+                                if (input$levelOfAnalysis2 == "europe") {
+                                        
+                                        plotHeight <- 600
+                                        
                                 } else if (input$levelOfAnalysis2 == "region") {
-                                        plot <- plot + facet_wrap(~region)
-                                        # Use default height when faceted by region
-                                        plotHeight <- 800 # Adjust the height value as needed
-                                } else {
-                                        # Use default height for other cases
-                                        plotHeight <- 800 # Adjust the height value as needed
+                                        
+                                        plot <- plot + facet_wrap(~region, ncol = 2)
+                                        plotHeight <- max(400, ceiling(length(input$regionsDropdown2) / 2) * 400)
+                                        
+                                } else if (input$levelOfAnalysis2 == "country") {
+                                        
+                                        plot <- plot + facet_wrap(~country, ncol = 4)
+                                        plotHeight <- max(400, ceiling(length(input$countriesDropdown2) / 4) * 400)
                                 }
                                 
                                 # Return the plot with the specified height
                                 return(plot)
                                 
                         }, height = function() { 
+                                
                                 # Use reactive to return the height based on the input$levelOfAnalysis1 value
-                                if (input$levelOfAnalysis2 == "country") {
-                                        return(1500) # This should match the plotHeight for "Countries" above
-                                } else {
-                                        return(800) # This should match the default plotHeight above
+                                if (input$levelOfAnalysis2 == "europe") {
+                                        
+                                        return(600) # This should match the plotHeight for "countries" above
+                                        
+                                } else if (input$levelOfAnalysis2 == "region")  {
+                                        
+                                        return(max(400, ceiling(length(input$regionsDropdown2) / 2) * 400))
+                                        
+                                } else if (input$levelOfAnalysis2 == "country") {
+                                        
+                                        return(max(400, ceiling(length(input$countriesDropdown2) / 4) * 400))  
                                 }
-                             
                         })
 
 # correlation: server -----------------------------------------------------
@@ -786,13 +785,13 @@ server <- function(input, output, session) {
                                         
                                         data <- data |>
                                                 filter(level == "region") |>
-                                                filter(region %in% input$regionsDropdown2)
+                                                filter(region %in% input$regionsDropdown3)
                                         
                                 } else if (input$levelOfAnalysis3 == "country") {
                                         
                                         data <- data |>
                                                 filter(level == "country") |>
-                                                filter(country %in% input$countriesDropdown2)
+                                                filter(country %in% input$countriesDropdown3)
                                         
                                 }
                                 
@@ -852,30 +851,38 @@ server <- function(input, output, session) {
                                 }
                                 
                                 
-                                # Check if the level of analysis is 'Countries' and set height accordingly
-                                if (input$levelOfAnalysis3 == "country") {
-                                        plot <- plot + facet_wrap(~country)
-                                        # Set a larger height for the plot when faceted by country
-                                        plotHeight <- 1500 # Adjust the height value as needed
+                                if (input$levelOfAnalysis3 == "europe") {
+                                        
+                                        plotHeight <- 600
+                                        
                                 } else if (input$levelOfAnalysis3 == "region") {
-                                        plot <- plot + facet_wrap(~region)
-                                        # Use default height when faceted by region
-                                        plotHeight <- 800 # Adjust the height value as needed
-                                } else {
-                                        # Use default height for other cases
-                                        plotHeight <- 800 # Adjust the height value as needed
+                                        
+                                        plot <- plot + facet_wrap(~region, ncol = 2)
+                                        plotHeight <- max(400, ceiling(length(input$regionsDropdown3) / 2) * 400)
+                                        
+                                } else if (input$levelOfAnalysis3 == "country") {
+                                        
+                                        plot <- plot + facet_wrap(~country, ncol = 4)
+                                        plotHeight <- max(400, ceiling(length(input$countriesDropdown3) / 4) * 400)
                                 }
-                                
                                 
                                 # Return the plot with the specified height
                                 return(plot)
                                 
                         }, height = function() { 
+                                
                                 # Use reactive to return the height based on the input$levelOfAnalysis1 value
-                                if (input$levelOfAnalysis3 == "country") {
-                                        return(1500) # This should match the plotHeight for "Countries" above
-                                } else {
-                                        return(800) # This should match the default plotHeight above
+                                if (input$levelOfAnalysis3 == "europe") {
+                                        
+                                        return(600) # This should match the plotHeight for "countries" above
+                                        
+                                } else if (input$levelOfAnalysis3 == "region")  {
+                                        
+                                        return(max(400, ceiling(length(input$regionsDropdown3) / 2) * 400))
+                                        
+                                } else if (input$levelOfAnalysis3 == "country") {
+                                        
+                                        return(max(400, ceiling(length(input$countriesDropdown3) / 4) * 400))  
                                 }
                         })
                         
