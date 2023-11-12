@@ -71,14 +71,13 @@ ui <- fluidPage(
                                 # Regions Dropdown
                                 conditionalPanel(
                                         condition = "input.levelOfAnalysis1 == 'region'",
+                                        
                                 pickerInput("regionsDropdown1", 
                                             label = "Regions", 
-                                            choices = sort(c("Western Europe", "Central and Eastern Europe", 
-                                                             "Northern Europe", "Southern Europe")),
+                                            choices = sort(unique(ess_means$region)),
                                             options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
                                             multiple = TRUE,
-                                            selected = sort(c("Western Europe", "Central and Eastern Europe", 
-                                                              "Northern Europe", "Southern Europe")))
+                                            selected = sort(unique(ess_means$region)))
                                 ),
                                 
                                 # Countries Dropdown
@@ -86,44 +85,16 @@ ui <- fluidPage(
                                         condition = "input.levelOfAnalysis1 == 'country'",
                                 pickerInput("countriesDropdown1", 
                                             label = "Countries", 
-                                            choices = sort(c("Belgium", "Bulgaria", "Switzerland", "Czechia", "Estonia", 
-                                                             "Finland", "France", "United Kingdom", "Greece", "Croatia", 
-                                                             "Hungary", "Ireland", "Iceland", "Italy", "Lithuania", 
-                                                             "Montenegro", "Netherlands", "Norway", 
-                                                             "Portugal", "Slovenia", "Slovakia", "Austria", "Germany", 
-                                                             "Denmark", "Spain", "Luxembourg", "Poland", "Sweden", 
-                                                             "Turkey", "Ukraine", "Cyprus", "Russia", "Latvia")),
+                                            choices = sort(unique(ess_means$country)),
                                             options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
                                             multiple = TRUE,
-                                            selected = sort(c("Belgium", "Bulgaria", "Switzerland", "Czechia", "Estonia", 
-                                                              "Finland", "France", "United Kingdom", "Greece", "Croatia", 
-                                                              "Hungary", "Ireland", "Iceland", "Italy", "Lithuania", 
-                                                              "Montenegro", "Netherlands", "Norway", 
-                                                              "Portugal", "Slovenia", "Slovakia", "Austria", "Germany", 
-                                                              "Denmark", "Spain", "Luxembourg", "Poland", "Sweden", 
-                                                              "Turkey", "Ukraine", "Cyprus", "Russia", "Latvia")))
+                                            selected = sort(unique(ess_means$country)))
                                 ),
                                 
                                 # Participation Types Dropdown
                                 pickerInput("participationDropdown1",
                                             label = "Participation Forms",
-                                            choices = c("Attended a demonstration" = "demo",
-                                                        "Bought a product" = "bghtprd",
-                                                        "Boycotted a product" = "bctprd",
-                                                        "Contacted a politician" = "contplt",
-                                                        "Displayed campaign sticker" = "badge",
-                                                        "Donated to a party" = "donprty",
-                                                        "Participated in illegal protest activities" = "ilglpst",
-                                                        "Posted about politics online" = "pstplonl",
-                                                        "Signed a petition" = "sgnptit",
-                                                        "Volunteered for an organisation" = "volunfp",
-                                                        "Voted in the last national election" = "voted",
-                                                        "Worked in a political party or action group" = "wrkprty",
-                                                        "Worked in another organization or association" = "wrkorg",
-                                                        "Turnout: parliamentary (electoral data)" = "voted_par",
-                                                        "Turnout: presidential (electoral data)" = "voted_pre",
-                                                        "Turnout: European (electoral data)" = "voted_ep"
-                                                        ),
+                                            choices = setNames(names(participation_labels), participation_labels),
                                             options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
                                             multiple = TRUE,
                                             selected = c("voted", "contplt"))
@@ -140,9 +111,31 @@ ui <- fluidPage(
                                                         "Countries" = "country"),
                                             selected = "europe"),
                                 
+                                # Regions Dropdown
+                                conditionalPanel(
+                                        condition = "input.levelOfAnalysis2 == 'region'",
+                                        pickerInput("regionsDropdown2", 
+                                                    label = "Regions", 
+                                                    choices = sort(unique(ess_means$region)),
+                                                    options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
+                                                    multiple = TRUE,
+                                                    selected = sort(unique(ess_means$region)))
+                                ),
+                                
+                                # Countries Dropdown
+                                conditionalPanel(
+                                        condition = "input.levelOfAnalysis2 == 'country'",
+                                        pickerInput("countriesDropdown2", 
+                                                    label = "Countries", 
+                                                    choices = sort(unique(ess_means$country)),
+                                                    options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
+                                                    multiple = TRUE,
+                                                    selected = sort(unique(ess_means$country)))
+                                ),
+                                
                                 # Subgroups
                                 selectInput("subgroupDropdown2",
-                                            label = "Respondent Subgroups",
+                                            label = "Respondent Subgroup",
                                             choices = c("University student or graduate" = "uni",
                                                         "Gender" = "gender",
                                                         "Age" = "agea",
@@ -156,61 +149,11 @@ ui <- fluidPage(
                                                         "Member of a trade union" = "mbtru"),
                                             selected = "uni"),
                                 
-
-                                
-                                # Regions Dropdown
-                                conditionalPanel(
-                                        condition = "input.levelOfAnalysis2 == 'region'",
-                                pickerInput("regionsDropdown2", 
-                                            label = "Regions", 
-                                            choices = sort(c("Western Europe", "Central and Eastern Europe", 
-                                                             "Northern Europe", "Southern Europe")),
-                                            options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                            multiple = TRUE,
-                                            selected = sort(c("Western Europe", "Central and Eastern Europe", 
-                                                              "Northern Europe", "Southern Europe")))
-                                ),
-                                
-                                # Countries Dropdown
-                                conditionalPanel(
-                                        condition = "input.levelOfAnalysis2 == 'country'",
-                                pickerInput("countriesDropdown2", 
-                                            label = "Countries", 
-                                            choices = sort(c("Belgium", "Bulgaria", "Switzerland", "Czechia", "Estonia", 
-                                                             "Finland", "France", "United Kingdom", "Greece", "Croatia", 
-                                                             "Hungary", "Ireland", "Iceland", "Italy", "Lithuania", 
-                                                             "Montenegro", "Netherlands", "Norway", 
-                                                             "Portugal", "Slovenia", "Slovakia", "Austria", "Germany", 
-                                                             "Denmark", "Spain", "Luxembourg", "Poland", "Sweden", 
-                                                             "Turkey", "Ukraine", "Cyprus", "Russia", "Latvia")),
-                                            options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                            multiple = TRUE,
-                                            selected = sort(c("Belgium", "Bulgaria", "Switzerland", "Czechia", "Estonia", 
-                                                              "Finland", "France", "United Kingdom", "Greece", "Croatia", 
-                                                              "Hungary", "Ireland", "Iceland", "Italy", "Lithuania", 
-                                                              "Montenegro", "Netherlands", "Norway", 
-                                                              "Portugal", "Slovenia", "Slovakia", "Austria", "Germany", 
-                                                              "Denmark", "Spain", "Luxembourg", "Poland", "Sweden", 
-                                                              "Turkey", "Ukraine", "Cyprus", "Russia", "Latvia")))
-                                ),
-                                
                                 # Participation Types Dropdown
                                 selectInput("participationDropdown2",
-                                            label = "Participation Forms",
-                                            choices = c("Attended a demonstration" = "demo",
-                                                        "Bought a product" = "bghtprd",
-                                                        "Boycotted a product" = "bctprd",
-                                                        "Contacted a politician" = "contplt",
-                                                        "Displayed campaign sticker" = "badge",
-                                                        "Donated to a party" = "donprty",
-                                                        "Participated in illegal protest activities" = "ilglpst",
-                                                        "Posted about politics online" = "pstplonl",
-                                                        "Signed a petition" = "sgnptit",
-                                                        "Volunteered for an organisation" = "volunfp",
-                                                        "Voted in the last national election" = "voted",
-                                                        "Worked in a political party or action group" = "wrkprty",
-                                                        "Worked in another organization or association" = "wrkorg"),
-                                            selected = c("voted")),
+                                            label = "Participation Form",
+                                            choices = setNames(names(participation_labels), participation_labels),
+                                            selected = "voted"),
                                 
                                 # Years
                                 pickerInput("yearsDropdown2", 
@@ -237,12 +180,10 @@ ui <- fluidPage(
                                         condition = "input.levelOfAnalysis3 == 'region'",
                                         pickerInput("regionsDropdown3", 
                                                     label = "Regions", 
-                                                    choices = sort(c("Western Europe", "Central and Eastern Europe", 
-                                                                     "Northern Europe", "Southern Europe")),
+                                                    choices = sort(unique(ess_means$region)),
                                                     options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
                                                     multiple = TRUE,
-                                                    selected = sort(c("Western Europe", "Central and Eastern Europe", 
-                                                                      "Northern Europe", "Southern Europe")))
+                                                    selected = sort(unique(ess_means$region)))
                                 ),
                                 
                                 # Countries Dropdown
@@ -250,60 +191,24 @@ ui <- fluidPage(
                                         condition = "input.levelOfAnalysis3 == 'country'",
                                         pickerInput("countriesDropdown3", 
                                                     label = "Countries", 
-                                                    choices = sort(c("Belgium", "Bulgaria", "Switzerland", "Czechia", "Estonia", 
-                                                                     "Finland", "France", "United Kingdom", "Greece", "Croatia", 
-                                                                     "Hungary", "Ireland", "Iceland", "Italy", "Lithuania", 
-                                                                     "Montenegro", "Netherlands", "Norway", 
-                                                                     "Portugal", "Slovenia", "Slovakia", "Austria", "Germany", 
-                                                                     "Denmark", "Spain", "Luxembourg", "Poland", "Sweden", 
-                                                                     "Turkey", "Ukraine", "Cyprus", "Russia", "Latvia")),
+                                                    choices = sort(unique(ess_means$country)),
                                                     options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
                                                     multiple = TRUE,
-                                                    selected = sort(c("Belgium", "Bulgaria", "Switzerland", "Czechia", "Estonia", 
-                                                                      "Finland", "France", "United Kingdom", "Greece", "Croatia", 
-                                                                      "Hungary", "Ireland", "Iceland", "Italy", "Lithuania", 
-                                                                      "Montenegro", "Netherlands", "Norway", 
-                                                                      "Portugal", "Slovenia", "Slovakia", "Austria", "Germany", 
-                                                                      "Denmark", "Spain", "Luxembourg", "Poland", "Sweden", 
-                                                                      "Turkey", "Ukraine", "Cyprus", "Russia", "Latvia")))
+                                                    selected = sort(unique(ess_means$country)))
                                 ),
-                                
-                                # X axis
-                                selectInput("xDropdown3",
-                                            label = "X Axis",
-                                            choices = c("Attended a demonstration" = "demo",
-                                                        "Bought a product" = "bghtprd",
-                                                        "Boycotted a product" = "bctprd",
-                                                        "Contacted a politician" = "contplt",
-                                                        "Displayed campaign sticker" = "badge",
-                                                        "Donated to a party" = "donprty",
-                                                        "Participated in illegal protest activities" = "ilglpst",
-                                                        "Posted about politics online" = "pstplonl",
-                                                        "Signed a petition" = "sgnptit",
-                                                        "Volunteered for an organisation" = "volunfp",
-                                                        "Voted in the last national election" = "voted",
-                                                        "Worked in a political party or action group" = "wrkprty",
-                                                        "Worked in another organization or association" = "wrkorg"),
-                                            selected = c("contplt")),
                                 
                                 # Y axis
                                 selectInput("yDropdown3",
                                             label = "Y Axis",
-                                            choices = c("Attended a demonstration" = "demo",
-                                                        "Bought a product" = "bghtprd",
-                                                        "Boycotted a product" = "bctprd",
-                                                        "Contacted a politician" = "contplt",
-                                                        "Displayed campaign sticker" = "badge",
-                                                        "Donated to a party" = "donprty",
-                                                        "Participated in illegal protest activities" = "ilglpst",
-                                                        "Posted about politics online" = "pstplonl",
-                                                        "Signed a petition" = "sgnptit",
-                                                        "Volunteered for an organisation" = "volunfp",
-                                                        "Voted in the last national election" = "voted",
-                                                        "Worked in a political party or action group" = "wrkprty",
-                                                        "Worked in another organization or association" = "wrkorg"),
-                                            selected = c("voted")),
+                                            choices = setNames(names(participation_labels), participation_labels),
+                                            selected = "voted"),
                                 
+                                # X axis
+                                selectInput("xDropdown3",
+                                            label = "X Axis",
+                                            choices = setNames(names(participation_labels), participation_labels),
+                                            selected = "contplt"),
+                               
                                 # Years
                                 pickerInput("yearsDropdown3", 
                                             label = "Year(s)", 
@@ -361,6 +266,12 @@ server <- function(input, output, session) {
                         
                         # Render the ggplot
                         output$longitudinalPlot <- renderPlot({
+                                
+                                req(input$regionsDropdown1)
+                                req(input$countriesDropdown1)
+                                req(input$participationDropdown1)
+                                
+                                
                                 data <- as.data.frame(survey_means())
                                 
                                 # Convert the survey_means data to long format for ggplot2
@@ -433,205 +344,48 @@ server <- function(input, output, session) {
 
                 } else if (input$tabs == "Subgroup Analysis") {
                         
-                        
-                        # observeEvent(input$yearsDropdown2, {
-                        #         year_selected <- input$yearsDropdown2
-                        #         
-                        #         # Participation options by year with labels
-                        #         participation_options <- list(
-                        #                 "2002" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Bought a product" = "bghtprd",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Participated in illegal protest activities" = "ilglpst",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2004" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2006" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2008" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2010" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2012" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2014" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2016" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Posted about politics online" = "pstplonl",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2018" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Posted about politics online" = "pstplonl",
-                        #                         "Worked in a political party or action group" = "wrkprty",
-                        #                         "Worked in another organization or association" = "wrkorg"
-                        #                 ),
-                        #                 "2020" = c(
-                        #                         "Voted in the last national election" = "voted",
-                        #                         "Contacted politician" = "contplt",
-                        #                         "Displayed campaign sticker" = "badge",
-                        #                         "Attended a demonstration" = "demo",
-                        #                         "Signed a petition" = "sgnptit",
-                        #                         "Boycotted a product" = "bctprd",
-                        #                         "Donated to a party" = "donprty",
-                        #                         "Posted about politics online" = "pstplonl",
-                        #                         "Volunteered for an organization" = "volunfp"
-                        #                 )
-                        #                 # Add options for other years here
-                        #         )
-                        #         
-                        #         
-                        #         ## Get the selected year's participation options including labels
-                        #         updated_participation_options <- participation_options[[as.character(year_selected)]]
-                        #         
-                        #         # Update the select input with variable labels
-                        #         updateSelectInput(session, "participationDropdown2", choices = updated_participation_options)
-                        #         
-                        #         # Define a list of countries for each year
-                        #         country_options <- list(
-                        #                 "2002" = c(
-                        #                         "Austria", "Belgium", "Czechia", "Denmark", "Finland", "France",
-                        #                         "Germany", "Greece", "Hungary", "Ireland", "Italy", "Luxembourg",
-                        #                         "Netherlands", "Norway", "Poland", "Portugal", "Slovenia", "Spain",
-                        #                         "Sweden", "Switzerland", "United Kingdom"
-                        #                 ),
-                        #                 "2004" = c(
-                        #                         "Austria", "Belgium", "Czechia", "Denmark", "Estonia", "Finland",
-                        #                         "France", "Germany", "Greece", "Hungary", "Iceland", "Ireland",
-                        #                         "Luxembourg", "Netherlands", "Norway", "Poland", "Portugal", "Slovakia",
-                        #                         "Slovenia", "Spain", "Sweden", "Switzerland", "Turkey", "Ukraine",
-                        #                         "United Kingdom"
-                        #                 ),
-                        #                 "2006" = c(
-                        #                         "Austria", "Belgium", "Bulgaria", "Cyprus", "Denmark", "Estonia",
-                        #                         "Finland", "France", "Germany", "Hungary", "Ireland", "Netherlands",
-                        #                         "Norway", "Poland", "Portugal", "Russia", "Slovakia", "Slovenia", "Spain",
-                        #                         "Sweden", "Switzerland", "Ukraine", "United Kingdom"
-                        #                 ),
-                        #                 "2008" = c(
-                        #                         "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Denmark",
-                        #                         "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Ireland",
-                        #                         "Latvia", "Netherlands", "Norway", "Poland", "Portugal", "Romania", "Russia",
-                        #                         "Slovakia", "Slovenia", "Spain", "Sweden", "Switzerland", "Turkey", "Ukraine",
-                        #                         "United Kingdom"
-                        #                 ),
-                        #                 "2010" = c(
-                        #                         "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Denmark",
-                        #                         "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Ireland",
-                        #                         "Lithuania", "Netherlands", "Norway", "Poland", "Portugal", "Russia", "Slovakia",
-                        #                         "Slovenia", "Spain", "Sweden", "Switzerland", "Ukraine", "United Kingdom"
-                        #                 ),
-                        #                 "2012" = c(
-                        #                         "Albania", "Belgium", "Bulgaria", "Cyprus", "Czechia", "Denmark",
-                        #                         "Estonia", "Finland", "France", "Germany", "Hungary", "Iceland", "Ireland",
-                        #                         "Italy", "Kosovo", "Lithuania", "Netherlands", "Norway", "Poland", "Portugal",
-                        #                         "Russia", "Slovakia", "Slovenia", "Spain", "Sweden", "Switzerland", "Ukraine",
-                        #                         "United Kingdom"
-                        #                 ),
-                        #                 "2014" = c(
-                        #                         "Austria", "Belgium", "Czechia", "Denmark", "Estonia", "Finland",
-                        #                         "France", "Germany", "Hungary", "Ireland", "Lithuania", "Netherlands",
-                        #                         "Norway", "Poland", "Portugal", "Slovenia", "Spain", "Sweden", "Switzerland",
-                        #                         "United Kingdom"
-                        #                 ),
-                        #                 "2016" = c(
-                        #                         "Austria", "Belgium", "Czechia", "Estonia", "Finland", "France",
-                        #                         "Germany", "Hungary", "Iceland", "Ireland", "Italy", "Lithuania",
-                        #                         "Netherlands", "Norway", "Poland", "Portugal", "Russia", "Slovenia", "Spain",
-                        #                         "Sweden", "Switzerland", "United Kingdom"
-                        #                 ),
-                        #                 "2018" = c(
-                        #                         "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia",
-                        #                         "Denmark", "Estonia", "Finland", "France", "Germany", "Hungary", "Iceland",
-                        #                         "Ireland", "Italy", "Latvia", "Lithuania", "Montenegro", "Netherlands",
-                        #                         "Norway", "Poland", "Portugal", "Serbia", "Slovakia", "Slovenia", "Spain",
-                        #                         "Sweden", "Switzerland", "United Kingdom"
-                        #                 ),
-                        #                 "2020" = c(
-                        #                         "Belgium", "Bulgaria", "Croatia", "Czechia", "Estonia", "Finland",
-                        #                         "France", "Greece", "Hungary", "Iceland", "Ireland", "Italy", "Lithuania",
-                        #                         "Montenegro", "Netherlands", "North Macedonia", "Norway", "Portugal", "Slovakia",
-                        #                         "Slovenia", "Switzerland", "United Kingdom"
-                        #                 )
-                        #                 # Add options for other years here
-                        #         )
-                        #         
-                        #         
-                        #         ## Get the selected year's participation options including labels
-                        #         updated_country_options <- country_options[[as.character(year_selected)]]
-                        #         
-                        #         # Update the select input with variable labels
-                        #         updatePickerInput(session, "countriesDropdown2", choices = updated_country_options,
-                        #                           selected = updated_country_options)
-                        # })
-                        # 
+                        observeEvent(c(input$yearsDropdown2, input$subgroupDropdown2), {
+                                
+                                if (length(input$yearsDropdown2) > 0) {
+
+                                filtered_data <- ess_means |>
+                                        filter(year %in% input$yearsDropdown2,
+                                               subgroup == input$subgroupDropdown2)
+
+                                available_countries <- na.omit(unique(filtered_data$country))
+
+                                updatePickerInput(session,
+                                                  "countriesDropdown2",
+                                                  choices = available_countries,
+                                                  selected = available_countries)
+                                }
+                        })
+
+                        observeEvent(c(input$yearsDropdown2, input$subgroupDropdown2, input$countriesDropdown2), {
+                                
+                                if (length(input$yearsDropdown2) > 0) {
+
+                                filtered_data <- ess_means |>
+                                        filter(year %in% input$yearsDropdown2,
+                                               subgroup == input$subgroupDropdown2,
+                                               country %in% input$countriesDropdown2)
+
+                                # Extract the column names from the participation_labels
+                                participation_form_cols <- names(participation_labels)[!names(participation_labels) %in% c("voted_par", "voted_pre", "voted_ep")]
+
+                                # Identify which participation forms have non-missing data
+                                available_participations <- participation_form_cols[sapply(participation_form_cols, function(col) {
+                                        any(!is.na(filtered_data[[col]]))
+                                })]
+
+                                # Update the participation forms dropdown with available options
+                                updateSelectInput(session,
+                                                  "participationDropdown2",
+                                                  choices = setNames(names(participation_labels)[names(participation_labels) %in% available_participations], 
+                                                                     participation_labels[names(participation_labels) %in% available_participations]))
+                                }
+                        })
+
                         
                         # Reactive object that filters data based on regions and countries dropdowns
                         survey_means <- reactive({
@@ -659,8 +413,11 @@ server <- function(input, output, session) {
                                 return(data)
                         })
                         
+                        
                         # Render the ggplot for the subgroup tab
                         output$subgroupPlot <- renderPlot({
+                                
+                                req(input$countriesDropdown2)
                                 
                                 data <- as.data.frame(survey_means())
                                 
@@ -771,6 +528,52 @@ server <- function(input, output, session) {
 
                 } else if (input$tabs == "Correlation Analysis") {
                         
+                        observeEvent(input$yearsDropdown3, {
+                                
+                                if (length(input$yearsDropdown3) > 0) {
+                                
+                                filtered_data <- ess_means |>
+                                        filter(year %in% input$yearsDropdown3)
+                                
+                                available_countries <- na.omit(unique(filtered_data$country))
+                                
+                                updatePickerInput(session,
+                                                  "countriesDropdown3",
+                                                  choices = available_countries,
+                                                  selected = available_countries)
+                        }
+                        
+                        })
+                        
+                        observeEvent(c(input$yearsDropdown3, input$countriesDropdown3), {
+                                
+                                filtered_data <- ess_means |>
+                                        filter(year %in% input$yearsDropdown2,
+                                               country %in% input$countriesDropdown2)
+                                
+                                # Extract the column names from the participation_labels
+                                participation_form_cols <- names(participation_labels)[!names(participation_labels) %in% c("voted_par", "voted_pre", "voted_ep")]
+                                
+                                # Identify which participation forms have non-missing data
+                                available_participations <- participation_form_cols[sapply(participation_form_cols, function(col) {
+                                        any(!is.na(filtered_data[[col]]))
+                                })]
+                                
+                                # Update the participation forms dropdowns with available options
+                                updateSelectInput(session,
+                                                  "yDropdown3",
+                                                  choices = setNames(names(participation_labels)[names(participation_labels) %in% available_participations], 
+                                                                     participation_labels[names(participation_labels) %in% available_participations]),
+                                                  selected = "voted")
+                                
+                                updateSelectInput(session,
+                                                  "xDropdown3",
+                                                  choices = setNames(names(participation_labels)[names(participation_labels) %in% available_participations], 
+                                                                     participation_labels[names(participation_labels) %in% available_participations]),
+                                                  selected = "demo")
+                        })
+                        
+                        
                         survey_means <- reactive({
                                 
                                 data <- ess_means |>
@@ -801,6 +604,8 @@ server <- function(input, output, session) {
                         
                         # Render the ggplot for the subgroup tab
                         output$correlationPlot <- renderPlot({
+                        
+                                req(input$countriesDropdown3)
                                 
                                 if (length(input$yearsDropdown3) == 1) {
                                         
