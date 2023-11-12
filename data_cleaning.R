@@ -196,8 +196,8 @@ df <- combined_data |>
                wrkorg = case_when(wrkorg == 2 ~ 0,
                                   TRUE ~ wrkorg)
                )|>
-        select(-essround, -vote, -gndr, -pbldmn, -pbldmna, -eisced) |>
-        group_by(region, country, cntry, year, pweight) |>  # Replace 'group' with the actual grouping variable(s)
+        select(-essround, -cntry, -vote, -gndr, -pbldmn, -pbldmna, -eisced) |>
+        group_by(region, country, year, pweight) |>  # Replace 'group' with the actual grouping variable(s)
         mutate(
                 across(where(is.numeric), ~ if(n_distinct(.) == 1) rep(NA_real_, length(.)) else .),
                 across(where(is.character), ~ if(n_distinct(.) == 1) rep(NA_character_, length(.)) else .)
@@ -211,35 +211,36 @@ export(df, "ess.Rdata")
 ########################################################################## 
 
 years_ess <- unique(sort(df$year))
-cntry_ess <- unique(sort(df$cntry))
-cntry_region_ess <- df |>
-        select(cntry, region) |>
+countries_ess <- unique(sort(df$country))
+country_region_ess <- df |>
+        select(country, region) |>
         distinct()
 
 df_idea <- import("data_raw/idea_export_voter_turnout_database_region.xlsx") |>
-        select(iso2c = ISO2, year = Year, election_type = "Election Type",
+        mutate(country = countrycode(ISO2, origin = "iso2c", destination = "country.name")) |>
+        select(country, year = Year, election_type = "Election Type",
                turnout = "Voter Turnout", population = "Voting age population") |>
         mutate(turnout = parse_number(turnout) / 100,
                election_type = tolower(election_type),
                population = as.numeric(gsub(",", "", population))) |>
         mutate(year = as.numeric(substr(year, start = 1, stop = 4))) |>
         filter(between(year, min(years_ess) - 5, max(years_ess)),
-               iso2c %in% cntry_ess) |>
-        group_by(iso2c, year, election_type) |>
+               country %in% countries_ess) |>
+        group_by(country, year, election_type) |>
         summarise(turnout = mean(turnout, na.rm = TRUE),
                   population = mean(population, na.rm = TRUE)) |>
-        group_by(iso2c, year) |>
+        group_by(country, year) |>
         mutate(population = mean(population, na.rm = TRUE)) |>
         ungroup() |>
-        pivot_wider(id_cols = c("iso2c", "year", "population"), 
+        pivot_wider(id_cols = c("country", "year", "population"), 
                     names_from = "election_type", values_from = "turnout") |>
         rename(voted_par = "parliamentary", voted_pre = "presidential",
                voted_ep = "eu parliament")
 
 # Create a data frame with all combinations of 'country' and 'year'
-df_idea_expanded <- expand.grid(iso2c = cntry_ess, year = (min(years_ess) - 5):max(years_ess)) |>
-        left_join(df_idea, by = c("iso2c", "year")) |>
-        group_by(iso2c) |>
+df_idea_expanded <- expand.grid(country = countries_ess, year = (min(years_ess) - 5):max(years_ess)) |>
+        left_join(df_idea, by = c("country", "year")) |>
+        group_by(country) |>
         arrange(year) |>
         fill(population, voted_par, voted_pre, voted_ep) |>
         ungroup() |>
@@ -259,13 +260,13 @@ idea_europe <- df_idea_expanded |>
                 ),
                 .groups = "drop"
         ) |>
-        mutate(level = "europe", region = NA_character_, country_code = NA_character_) |>
-        select(level, region, country_code, year, voted_par = "weighted_avg_voted_par",
+        mutate(level = "europe", region = NA_character_, country = NA_character_) |>
+        select(level, region, country, year, voted_par = "weighted_avg_voted_par",
                voted_pre = "weighted_avg_voted_pre",
                voted_ep = "weighted_avg_voted_ep")
 
 idea_region <- df_idea_expanded |>
-        left_join(cntry_region_ess, by = c("iso2c" = "cntry")) |>
+        left_join(country_region_ess, by = "country") |>
         group_by(region, year) |>
         summarize(
                 across(
@@ -279,14 +280,14 @@ idea_region <- df_idea_expanded |>
                 ),
                 .groups = "drop"
         )  |>
-        mutate(level = "region", country_code = NA_character_) |>
-        select(level, region, country_code, year, voted_par = "weighted_avg_voted_par",
+        mutate(level = "region", country = NA_character_) |>
+        select(level, region, country, year, voted_par = "weighted_avg_voted_par",
                voted_pre = "weighted_avg_voted_pre",
                voted_ep = "weighted_avg_voted_ep")
 
 idea_combined <- df_idea_expanded |>
         mutate(level = "country", region = NA_character_) |>
-        select(level, region, country_code = iso2c, year, voted_par,
+        select(level, region, country, year, voted_par,
                voted_pre,
                voted_ep) |>
         rbind(idea_europe, idea_region) 
@@ -479,8 +480,6 @@ df_region <- bind_rows(region_datasets) |>
 ##########################################################################        
         
 country_datasets <- list()
-
-countries_ess <- unique(sort(df$country))
 
 for (a in 1:length(years_ess)) {
         for (b in 1:length(variables_outcome)) {
@@ -860,8 +859,12 @@ df_country_subgroup <- bind_rows(subgroup_country) |>
                                           subgroup == "dscrgrp" ~ dscrgrp,
                                           subgroup == "uemp12m" ~ uemp12m,
                                           subgroup == "mbtru" ~ mbtru)) |>
-        mutate(level = "country", region = NA_character_) |>
-        select(level, region, country, year, subgroup, subgroup_value,voted, contplt, 
+        mutate(level = "country", region = NA_character_,
+               subgroup_value = factor(subgroup_value, levels = c("Yes", "No", 
+                                                                  "Male", "Female", 
+                                                                  "Voted", "Didn't\nVote", "Not\nEligible",
+                                                                  "Below\nMedian", "At or Above\nMedian"))) |>
+        select(level, region, country, year, subgroup, subgroup_value, voted, contplt, 
                badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
                ilglpst, wrkprty, wrkorg) |>
         group_by(level, region, country, year, subgroup, subgroup_value) |>
@@ -869,9 +872,6 @@ df_country_subgroup <- bind_rows(subgroup_country) |>
         rename_with(~ gsub("^max_", "", .), starts_with("max_"))
 
 df_all <- rbind(df_europe, df_region, df_country, df_europe_subgroup, df_region_subgroup, df_country_subgroup) |>
-        mutate(country_code = case_when(level != "country" ~ NA_character_,
-                                        level == "country" & country == "Kosovo" ~ "XK",
-                                        level == "country" & country != "Kosovo" ~countrycode(country, origin = "country.name", destination = "iso2c"))) |>
-        left_join(idea_combined, by = c("level", "region", "country_code", "year"))
+        left_join(idea_combined, by = c("level", "region", "country", "year"))
 
-export(df_all, "ess_means.Rdata")
+export(see, "ess_means.Rdata")

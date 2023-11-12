@@ -623,6 +623,7 @@ server <- function(input, output, session) {
                                                 strip.text = element_text(size = 20),
                                                 legend.text = element_text(size = 20),
                                                 axis.title = element_text(size = 20),
+                                                axis.text.x = element_text(angle = 90, hjust = 1),
                                                 axis.text = element_text(size = 20)) +
                                         scale_x_continuous(labels = function(x) paste0(x*100, "%")) +
                                         scale_y_continuous(labels = function(x) paste0(x*100, "%"))
@@ -648,6 +649,7 @@ server <- function(input, output, session) {
                                                         strip.text = element_text(size = 20),
                                                         legend.text = element_text(size = 20),
                                                         axis.title = element_text(size = 20),
+                                                        axis.text.x = element_text(angle = 90, hjust = 1),
                                                         axis.text = element_text(size = 20)) +
                                                 scale_x_continuous(labels = function(x) paste0(x*100, "%")) +
                                                 scale_y_continuous(labels = function(x) paste0(x*100, "%")) +
