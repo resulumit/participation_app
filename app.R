@@ -382,7 +382,8 @@ server <- function(input, output, session) {
                                 updateSelectInput(session,
                                                   "participationDropdown2",
                                                   choices = setNames(names(participation_labels)[names(participation_labels) %in% available_participations], 
-                                                                     participation_labels[names(participation_labels) %in% available_participations]))
+                                                                     participation_labels[names(participation_labels) %in% available_participations]),
+                                                  selected = "voted")
                                 }
                         })
 
@@ -570,7 +571,7 @@ server <- function(input, output, session) {
                                                   "xDropdown3",
                                                   choices = setNames(names(participation_labels)[names(participation_labels) %in% available_participations], 
                                                                      participation_labels[names(participation_labels) %in% available_participations]),
-                                                  selected = "demo")
+                                                  selected = "contplt")
                         })
                         
                         
