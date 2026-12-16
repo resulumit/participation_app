@@ -1,702 +1,389 @@
+# load the required libraries ---------------------------------------------
+
+# labels, dropdowns, plots, tables, and messages are in the R folder, which shiny loads by itself
+
 library(rio)
 library(tidyverse)
 library(shiny)
 library(shinyWidgets)
 library(markdown)
 
-# Load the dataset
+# data --------------------------------------------------------------------
+
+# created with data_cleaning.R
 ess_means <- import("ess_means.Rdata")
 
-# Create a mapping between values and labels
-subgroup_labels <- c(
-        "uni" = "University student or graduate",
-        "gender" = "Gender",
-        "agea" = "Age",
-        "electorate" = "Electorate",
-        "hinctnta" = "Household income",
-        "ctzcntr" = "Citizen of country",
-        "brncntr" = "Born in country",
-        "rlgblg" = "Belongs to religion or denomination",
-        "dscrgrp" = "Member of a group discriminated against in country",
-        "uemp12m" = "Unemployed",
-        "mbtru" = "Member of a trade union"
-)
+ess_years <- rev(unique(sort(ess_means$year)))
+ess_regions <- sort(unique(ess_means$region))
+ess_countries <- sort(unique(ess_means$country))
 
-participation_labels <- c(
-        "demo" = "Attended a demonstration",
-        "bghtprd" = "Bought a product",
-        "bctprd" = "Boycotted a product",
-        "contplt" = "Contacted a politician",
-        "badge" = "Displayed campaign sticker",
-        "donprty" = "Donated to a party",
-        "ilglpst" = "Participated in illegal protest activities",
-        "pstplonl" = "Posted about politics online",
-        "sgnptit" = "Signed a petition",
-        "volunfp" = "Volunteered for an organisation",
-        "voted" = "Voted in the last national election",
-        "wrkprty" = "Worked in a political party or action group",
-        "wrkorg" = "Worked in another organization or association",
-        "voted_par" = "Turnout: parliamentary (electoral data)",
-        "voted_pre" = "Turnout: presidential (electoral data)", 
-        "voted_ep" = "Turnout: European (electoral data)"
-)
+# countries with data in every year
+ess_countries_same <- ess_means |>
+        filter(level == "country", is.na(subgroup)) |>
+        count(country) |>
+        filter(n == length(ess_years)) |>
+        pull(country)
 
-# Define UI for the app
+# ui ----------------------------------------------------------------------
+
+# each analysis has a plot, and a table with the same data
+panel_analysis <- function(title, id, description) {
+        
+        tabPanel(title, 
+                 br(),
+                 helpText(description),
+                 tabsetPanel(type = "pills",
+                             tabPanel("Plot", plotOutput(paste0(id, "Plot"))),
+                             tabPanel("Table", 
+                                      br(),
+                                      helpText("Percentages are weighted.",
+                                               "Respondents are the number of people with a valid answer."),
+                                      tableOutput(paste0(id, "Table")))))
+}
+
 ui <- fluidPage(
         
-        # Application title
+        lang = "en",
+        
+        # larger messages when there are no data
+        tags$head(tags$style(".shiny-output-error-validation {color: #333333; font-size: 18px; padding: 20px 0;}")),
+        
         titlePanel("Political Participation in Europe"),
         
-        # Help text ----
         helpText("An app that visualises data on political participation in Europe", HTML("&mdash;"),
                  "by", a("Resul Umit", href = "https://resulumit.com")),
         
-        # Sidebar layout with input
         sidebarLayout(
                 sidebarPanel(
-                        # Remove deselect all from dropdowns
-                        #tags$style(".bs-deselect-all {display: none;}"),
                         
                         conditionalPanel(
                                 condition = "input.tabs == 'Longitudinal Analysis'",
                                 
-                                # Level of Analysis Dropdown
-                                selectInput("levelOfAnalysis1", 
-                                            label = "Level of Analysis", 
-                                            choices = c("Europe" = "europe", 
-                                                        "Regions" = "region", 
-                                                        "Countries" = "country"),
-                                            selected = "europe"),
+                                dropdown_level(1, ess_regions, ess_countries, ess_countries_same),
                                 
-                                # Regions Dropdown
-                                conditionalPanel(
-                                        condition = "input.levelOfAnalysis1 == 'region'",
-                                        
-                                pickerInput("regionsDropdown1", 
-                                            label = "Regions", 
-                                            choices = sort(unique(ess_means$region)),
-                                            options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                            multiple = TRUE,
-                                            selected = sort(unique(ess_means$region)))
-                                ),
-                                
-                                # Countries Dropdown
-                                conditionalPanel(
-                                        condition = "input.levelOfAnalysis1 == 'country'",
-                                pickerInput("countriesDropdown1", 
-                                            label = "Countries", 
-                                            choices = sort(unique(ess_means$country)),
-                                            options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                            multiple = TRUE,
-                                            selected = sort(unique(ess_means$country)))
-                                ),
-                                
-                                # Participation Types Dropdown
-                                pickerInput("participationDropdown1",
-                                            label = "Participation Forms",
-                                            choices = setNames(names(participation_labels), participation_labels),
-                                            options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                            multiple = TRUE,
-                                            selected = c("voted", "contplt"))
+                                dropdown_multiple("participationDropdown1", "Participation Forms",
+                                                  choices = label_choices(all_labels),
+                                                  selected = c("voted", "contplt"))
                         ),
                         
                         conditionalPanel(
                                 condition = "input.tabs == 'Subgroup Analysis'",
                                 
-                                # Level of Analysis Dropdown
-                                selectInput("levelOfAnalysis2", 
-                                            label = "Level of Analysis", 
-                                            choices = c("Europe" = "europe", 
-                                                        "Regions" = "region", 
-                                                        "Countries" = "country"),
-                                            selected = "europe"),
+                                dropdown_level(2, ess_regions, ess_countries, ess_countries_same),
                                 
-                                # Regions Dropdown
-                                conditionalPanel(
-                                        condition = "input.levelOfAnalysis2 == 'region'",
-                                        pickerInput("regionsDropdown2", 
-                                                    label = "Regions", 
-                                                    choices = sort(unique(ess_means$region)),
-                                                    options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                                    multiple = TRUE,
-                                                    selected = sort(unique(ess_means$region)))
-                                ),
-                                
-                                # Countries Dropdown
-                                conditionalPanel(
-                                        condition = "input.levelOfAnalysis2 == 'country'",
-                                        pickerInput("countriesDropdown2", 
-                                                    label = "Countries", 
-                                                    choices = sort(unique(ess_means$country)),
-                                                    options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                                    multiple = TRUE,
-                                                    selected = sort(unique(ess_means$country)))
-                                ),
-                                
-                                # Subgroups
                                 selectInput("subgroupDropdown2",
                                             label = "Respondent Subgroup",
-                                            choices = c("University student or graduate" = "uni",
-                                                        "Gender" = "gender",
-                                                        "Age" = "agea",
-                                                        "Electorate" = "electorate",
-                                                        "Household income" = "hinctnta",
-                                                        "Citizen of country" = "ctzcntr",
-                                                        "Born in country" = "brncntr",
-                                                        "Belongs to religion or denomination" = "rlgblg",
-                                                        "Member of a group discriminated against in country" = "dscrgrp",
-                                                        "Unemployed" = "uemp12m",
-                                                        "Member of a trade union" = "mbtru"),
+                                            choices = label_choices(subgroup_labels),
                                             selected = "uni"),
                                 
-                                # Participation Types Dropdown
                                 selectInput("participationDropdown2",
                                             label = "Participation Form",
-                                            choices = setNames(names(participation_labels), participation_labels),
+                                            choices = label_choices(participation_labels),
                                             selected = "voted"),
                                 
-                                # Years
-                                pickerInput("yearsDropdown2", 
-                                            label = "Year(s)", 
-                                            choices = rev(seq(2002, 2020, by = 2)),
-                                            options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                            multiple = TRUE,
-                                            selected = 2020),
+                                dropdown_multiple("yearsDropdown2", "Year(s)", 
+                                                  choices = ess_years,
+                                                  selected = max(ess_years))
                         ),
                         
                         conditionalPanel(
                                 condition = "input.tabs == 'Correlation Analysis'",
                                 
-                                # Level of Analysis Dropdown
-                                selectInput("levelOfAnalysis3", 
-                                            label = "Level of Analysis", 
-                                            choices = c("Europe" = "europe", 
-                                                        "Regions" = "region", 
-                                                        "Countries" = "country"),
-                                            selected = "europe"),
+                                selectInput("pointsDropdown3",
+                                            label = "Each Point Is",
+                                            choices = c("A year" = "year", 
+                                                        "A country" = "country"),
+                                            selected = "year"),
                                 
-                                # Regions Dropdown
                                 conditionalPanel(
-                                        condition = "input.levelOfAnalysis3 == 'region'",
-                                        pickerInput("regionsDropdown3", 
-                                                    label = "Regions", 
-                                                    choices = sort(unique(ess_means$region)),
-                                                    options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                                    multiple = TRUE,
-                                                    selected = sort(unique(ess_means$region)))
+                                        condition = "input.pointsDropdown3 == 'year'",
+                                        dropdown_level(3, ess_regions, ess_countries, ess_countries_same)
                                 ),
                                 
-                                # Countries Dropdown
                                 conditionalPanel(
-                                        condition = "input.levelOfAnalysis3 == 'country'",
-                                        pickerInput("countriesDropdown3", 
-                                                    label = "Countries", 
-                                                    choices = sort(unique(ess_means$country)),
-                                                    options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                                    multiple = TRUE,
-                                                    selected = sort(unique(ess_means$country)))
+                                        condition = "input.pointsDropdown3 == 'country'",
+                                        dropdown_multiple("pointsCountries3", "Countries", ess_countries)
                                 ),
                                 
-                                # Y axis
                                 selectInput("yDropdown3",
                                             label = "Y Axis",
-                                            choices = setNames(names(participation_labels), participation_labels),
+                                            choices = label_choices(all_labels),
                                             selected = "voted"),
                                 
-                                # X axis
                                 selectInput("xDropdown3",
                                             label = "X Axis",
-                                            choices = setNames(names(participation_labels), participation_labels),
+                                            choices = label_choices(all_labels),
                                             selected = "contplt"),
-                               
-                                # Years
-                                pickerInput("yearsDropdown3", 
-                                            label = "Year(s)", 
-                                            choices = rev(seq(2002, 2020, by = 2)),
-                                            options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
-                                            multiple = TRUE,
-                                            selected = 2020)
                                 
+                                dropdown_multiple("yearsDropdown3", "Year(s)", 
+                                                  choices = ess_years)
                         )
                 ),
                 
-                # Main panel for displaying outputs
                 mainPanel(
                         tabsetPanel(id = "tabs",
-                                    tabPanel("Longitudinal Analysis", plotOutput("longitudinalPlot")),
-                                    tabPanel("Subgroup Analysis", plotOutput("subgroupPlot")),
-                                    tabPanel("Correlation Analysis", plotOutput("correlationPlot")),
+                                    panel_analysis("Longitudinal Analysis", "longitudinal",
+                                                   "Percentage of people who participated, in each year."),
+                                    panel_analysis("Subgroup Analysis", "subgroup",
+                                                   "Percentage of people who participated, in each subgroup."),
+                                    panel_analysis("Correlation Analysis", "correlation",
+                                                   textOutput("correlationDescription", inline = TRUE)),
                                     tabPanel("Notes", includeMarkdown("notes.md"))
                         )
                 )
         )
 )
 
-# Define server logic
+# server ------------------------------------------------------------------
+
+# keep the rows for the selected level, and for the selected regions or countries
+filter_level <- function(data, selected_level, regions, countries) {
+        
+        data <- data |>
+                filter(level == selected_level)
+        
+        if (selected_level == "region") {
+                
+                need_selection(regions, "region")
+                data <- data |>
+                        filter(region %in% regions)
+                
+        } else if (selected_level == "country") {
+                
+                need_selection(countries, "country")
+                data <- data |>
+                        filter(country %in% countries)
+        }
+        
+        return(data)
+}
+
+# participation forms with any data, as not every question is asked every year
+available_forms <- function(data, labels) {
+        
+        available <- sapply(names(labels), function(x) any(!is.na(data[[x]])))
+        
+        return(label_choices(labels[available]))
+}
+
+# keep the current selection if it is still available
+keep_selected <- function(selected, choices, default) {
+        
+        if (selected %in% choices) selected else default
+}
+
+# keep the selected countries as well, unless all of them are selected
+keep_countries <- function(selected, before, after) {
+        
+        kept <- intersect(selected, after)
+        
+        if (length(kept) == 0 || setequal(selected, before)) after else kept
+}
+
 server <- function(input, output, session) {
-
-
-# longitudinal: server ----------------------------------------------------
-
-        observe({
-                if (input$tabs == "Longitudinal Analysis") {
-                        
-                        # Reactive object that filters data based on regions and countries dropdowns
-                        survey_means <- reactive({
-                                        
-                                        data <- ess_means |>
-                                                filter(level == input$levelOfAnalysis1) |>
-                                                filter(is.na(subgroup))
-                                        
-                                        if (input$levelOfAnalysis1 == "region") {
-                                             
-                                                data <- data |>
-                                                        filter(region %in% input$regionsDropdown1)
-                                                
-                                        } else if (input$levelOfAnalysis1 == "country") {
-                                                
-                                                data <- data |>
-                                                        filter(country %in% input$countriesDropdown1)
-                                                
-                                        }
-                                        
-                                return(data)
-                        })
-                        
-                        
-                        # Render the ggplot
-                        output$longitudinalPlot <- renderPlot({
-                                
-                                req(input$regionsDropdown1)
-                                req(input$countriesDropdown1)
-                                req(input$participationDropdown1)
-                                
-                                
-                                data <- as.data.frame(survey_means())
-                                
-                                # Convert the survey_means data to long format for ggplot2
-                                long_data <- tidyr::pivot_longer(data,
-                                                                 cols = input$participationDropdown1, 
-                                                                 names_to = "participation_type", values_to = "mean_value") |>
-                                        filter(!is.na(mean_value))
-                                
-                                plot <- ggplot(long_data, aes(x = year, y = mean_value, color = participation_type)) +
-                                        geom_line(linewidth = 3) +
-                                        geom_point(size = 4) +
-                                        labs(title = "\n",
-                                             x = "Year",
-                                             y = "Average Value",
-                                             color = "") +
-                                        theme_bw() +
-                                        theme(  legend.position = "top",
-                                                strip.text = element_text(size = 20),
-                                                legend.title = element_text(size = 20),
-                                                legend.text = element_text(size = 20),
-                                                axis.text = element_text(size = 20),
-                                                axis.title = element_blank()) +
-                                        guides(label.hjust = 0) +
-                                        labs(x = "", y = "") +
-                                        scale_x_continuous(limits = c(2000, 2020),
-                                                           breaks = c(2002, 2010, 2018)) +
-                                        scale_y_continuous(limits = c(0, 1),
-                                                           breaks = c(0.25, 0.75),
-                                                           labels = function(x) paste0(x*100, "%")) +
-                                        scale_color_discrete(labels = participation_labels)
-                                
-                                
-                                if (input$levelOfAnalysis1 == "europe") {
-                                        
-                                        plotHeight <- 600
-                                        
-                                } else if (input$levelOfAnalysis1 == "region") {
-                                      
-                                        plot <- plot + facet_wrap(~region, ncol = 2)
-                                        plotHeight <- max(400, ceiling(length(input$regionsDropdown1) / 2) * 400)
-                                        
-                                } else if (input$levelOfAnalysis1 == "country") {
-                                        
-                                        plot <- plot + facet_wrap(~country, ncol = 4)
-                                        plotHeight <- max(400, ceiling(length(input$countriesDropdown1) / 4) * 400)
-                                }
-                                
-                                # Return the plot with the specified height
-                                return(plot)
-                                
-                        }, height = function() { 
-                                
-                                # Use reactive to return the height based on the input$levelOfAnalysis1 value
-                                if (input$levelOfAnalysis1 == "europe") {
-                                        
-                                        return(600) # This should match the plotHeight for "countries" above
-                               
-                                 } else if (input$levelOfAnalysis1 == "region")  {
-                                         
-                                        return(max(400, ceiling(length(input$regionsDropdown1) / 2) * 400))
-                                         
-                                 } else if (input$levelOfAnalysis1 == "country") {
-                                         
-                                         return(max(400, ceiling(length(input$countriesDropdown1) / 4) * 400))  
-                                }
-                        })
-                        
-
-# subgroup: server --------------------------------------------------------
-
-                } else if (input$tabs == "Subgroup Analysis") {
-                        
-                        observeEvent(c(input$yearsDropdown2, input$subgroupDropdown2), {
-                                
-                                if (length(input$yearsDropdown2) > 0) {
-
-                                filtered_data <- ess_means |>
-                                        filter(year %in% input$yearsDropdown2,
-                                               subgroup == input$subgroupDropdown2)
-
-                                available_countries <- na.omit(unique(filtered_data$country))
-
-                                updatePickerInput(session,
-                                                  "countriesDropdown2",
-                                                  choices = available_countries,
-                                                  selected = available_countries)
-                                }
-                        })
-
-                        observeEvent(c(input$yearsDropdown2, input$subgroupDropdown2, input$countriesDropdown2), {
-                                
-                                if (length(input$yearsDropdown2) > 0) {
-
-                                filtered_data <- ess_means |>
-                                        filter(year %in% input$yearsDropdown2,
-                                               subgroup == input$subgroupDropdown2,
-                                               country %in% input$countriesDropdown2)
-
-                                # Extract the column names from the participation_labels
-                                participation_form_cols <- names(participation_labels)[!names(participation_labels) %in% c("voted_par", "voted_pre", "voted_ep")]
-
-                                # Identify which participation forms have non-missing data
-                                available_participations <- participation_form_cols[sapply(participation_form_cols, function(col) {
-                                        any(!is.na(filtered_data[[col]]))
-                                })]
-
-                                # Update the participation forms dropdown with available options
-                                updateSelectInput(session,
-                                                  "participationDropdown2",
-                                                  choices = setNames(names(participation_labels)[names(participation_labels) %in% available_participations], 
-                                                                     participation_labels[names(participation_labels) %in% available_participations]),
-                                                  selected = "voted")
-                                }
-                        })
-
-                        
-                        # Reactive object that filters data based on regions and countries dropdowns
-                        survey_means <- reactive({
-                                
-                                data <- ess_means |>
-                                        filter(year %in% input$yearsDropdown2,
-                                               level == input$levelOfAnalysis2,
-                                               subgroup == input$subgroupDropdown2) |>
-                                        filter(!is.na(subgroup))
-                                
-                                if (input$levelOfAnalysis2 == "region") {
-                                        
-                                        data <- data |>
-                                                filter(level == "region") |>
-                                                filter(region %in% input$regionsDropdown2)
-                                        
-                                } else if (input$levelOfAnalysis2 == "country") {
-                                        
-                                        data <- data |>
-                                                filter(level == "country") |>
-                                                filter(country %in% input$countriesDropdown2)
-                                        
-                                }
-                                
-                                return(data)
-                        })
-                        
-                        
-                        # Render the ggplot for the subgroup tab
-                        output$subgroupPlot <- renderPlot({
-                                
-                                req(input$countriesDropdown2)
-                                
-                                data <- as.data.frame(survey_means())
-                                
-                                if (length(input$yearsDropdown2) == 1) {
-                                        
-                                        plot <- ggplot(data, aes(x = subgroup_value, 
-                                                                 y = !!sym(input$participationDropdown2), 
-                                                                 fill = subgroup_value)) +
-                                                geom_bar(stat = "identity") +
-                                                labs(title = "\n",
-                                                     x = paste("\n", subgroup_labels[input$subgroupDropdown2]),
-                                                         color = "",
-                                                     y = paste(participation_labels[input$participationDropdown2], "\n")) +
-                                                theme_bw() +
-                                                theme(legend.position = "none",
-                                                      legend.title = element_text(size = 20),
-                                                      strip.text = element_text(size = 20),
-                                                      legend.text = element_text(size = 20),
-                                                      axis.title = element_text(size = 20),
-                                                      axis.text = element_text(size = 20)) +
-                                                scale_y_continuous(limits = c(0, 1),
-                                                                   breaks = c(0.25, 0.75),
-                                                                   labels = function(x) paste0(x*100, "%"))
-                                        
-                                } else if (length(input$yearsDropdown2) > 1) {
-                                        
-                                        # Define a named vector that maps variable names to legend titles
-                                        legend_titles <- c(
-                                                "uni" = "University student or graduate",
-                                                "gender" = "Gender",
-                                                "agea" = "Age",
-                                                "electorate" = "Electorate",
-                                                "hinctnta" = "Household income",
-                                                "ctzcntr" = "Citizen of country",
-                                                "brncntr" = "Born in country",
-                                                "rlgblg" = "Belongs to religion or denomination",
-                                                "dscrgrp" = "Member of a group discriminated against in country",
-                                                "uemp12m" = "Unemployed",
-                                                "mbtru" = "Member of a trade union"
-                                        )
-                                        
-                                        # Get the unique years from the filtered data
-                                        unique_years <- unique(data$year)
-                                        
-                                        # Create a dynamic legend title based on the selected variable
-                                        selected_legend_title <- legend_titles[input$subgroupDropdown2]
-                                        
-                                        plot <- ggplot(data, aes(x = year, y = !!sym(input$participationDropdown2), 
-                                                                 color = subgroup_value)) +
-                                                geom_line(linewidth = 3) +
-                                                geom_point(size = 4) +
-                                                labs(title = "\n",
-                                                     x = "",
-                                                     y = paste(participation_labels[input$participationDropdown2], "\n")) +
-                                                theme_bw() +
-                                                theme(  legend.position = "top",
-                                                        legend.title = element_text(size = 20),
-                                                        strip.text = element_text(size = 20),
-                                                        legend.text = element_text(size = 20),
-                                                        axis.title = element_text(size = 20),
-                                                        axis.text = element_text(size = 20)) +
-                                                scale_y_continuous(limits = c(0, 1),
-                                                                   breaks = c(0.25, 0.75),
-                                                                   labels = function(x) paste0(x*100, "%")) +
-                                                scale_x_continuous(breaks = unique_years,
-                                                                   labels = as.character(unique_years)) +
-                                                guides(color = guide_legend(title = selected_legend_title))
-                                        
-                                }
-                                
-                                
-                                if (input$levelOfAnalysis2 == "europe") {
-                                        
-                                        plotHeight <- 600
-                                        
-                                } else if (input$levelOfAnalysis2 == "region") {
-                                        
-                                        plot <- plot + facet_wrap(~region, ncol = 2)
-                                        plotHeight <- max(400, ceiling(length(input$regionsDropdown2) / 2) * 400)
-                                        
-                                } else if (input$levelOfAnalysis2 == "country") {
-                                        
-                                        plot <- plot + facet_wrap(~country, ncol = 4)
-                                        plotHeight <- max(400, ceiling(length(input$countriesDropdown2) / 4) * 400)
-                                }
-                                
-                                # Return the plot with the specified height
-                                return(plot)
-                                
-                        }, height = function() { 
-                                
-                                # Use reactive to return the height based on the input$levelOfAnalysis1 value
-                                if (input$levelOfAnalysis2 == "europe") {
-                                        
-                                        return(600) # This should match the plotHeight for "countries" above
-                                        
-                                } else if (input$levelOfAnalysis2 == "region")  {
-                                        
-                                        return(max(400, ceiling(length(input$regionsDropdown2) / 2) * 400))
-                                        
-                                } else if (input$levelOfAnalysis2 == "country") {
-                                        
-                                        return(max(400, ceiling(length(input$countriesDropdown2) / 4) * 400))  
-                                }
-                        })
-
-# correlation: server -----------------------------------------------------
-
-                } else if (input$tabs == "Correlation Analysis") {
-                        
-                        observeEvent(input$yearsDropdown3, {
-                                
-                                if (length(input$yearsDropdown3) > 0) {
-                                
-                                filtered_data <- ess_means |>
-                                        filter(year %in% input$yearsDropdown3)
-                                
-                                available_countries <- na.omit(unique(filtered_data$country))
-                                
-                                updatePickerInput(session,
-                                                  "countriesDropdown3",
-                                                  choices = available_countries,
-                                                  selected = available_countries)
-                        }
-                        
-                        })
-                        
-                        observeEvent(c(input$yearsDropdown3, input$countriesDropdown3), {
-                                
-                                filtered_data <- ess_means |>
-                                        filter(year %in% input$yearsDropdown2,
-                                               country %in% input$countriesDropdown2)
-                                
-                                # Extract the column names from the participation_labels
-                                participation_form_cols <- names(participation_labels)[!names(participation_labels) %in% c("voted_par", "voted_pre", "voted_ep")]
-                                
-                                # Identify which participation forms have non-missing data
-                                available_participations <- participation_form_cols[sapply(participation_form_cols, function(col) {
-                                        any(!is.na(filtered_data[[col]]))
-                                })]
-                                
-                                # Update the participation forms dropdowns with available options
-                                updateSelectInput(session,
-                                                  "yDropdown3",
-                                                  choices = setNames(names(participation_labels)[names(participation_labels) %in% available_participations], 
-                                                                     participation_labels[names(participation_labels) %in% available_participations]),
-                                                  selected = "voted")
-                                
-                                updateSelectInput(session,
-                                                  "xDropdown3",
-                                                  choices = setNames(names(participation_labels)[names(participation_labels) %in% available_participations], 
-                                                                     participation_labels[names(participation_labels) %in% available_participations]),
-                                                  selected = "contplt")
-                        })
-                        
-                        
-                        survey_means <- reactive({
-                                
-                                data <- ess_means |>
-                                        filter(year %in% input$yearsDropdown3)
-                                
-                                if (input$levelOfAnalysis3 == "europe") {
-                                        
-                                        data <- data |>
-                                                filter(level == "europe")
-                                        
-                                } else if (input$levelOfAnalysis3 == "region") {
-                                        
-                                        data <- data |>
-                                                filter(level == "region") |>
-                                                filter(region %in% input$regionsDropdown3)
-                                        
-                                } else if (input$levelOfAnalysis3 == "country") {
-                                        
-                                        data <- data |>
-                                                filter(level == "country") |>
-                                                filter(country %in% input$countriesDropdown3)
-                                        
-                                }
-                                
-                                return(data)
-                                
-                        })
-                        
-                        # Render the ggplot for the subgroup tab
-                        output$correlationPlot <- renderPlot({
-                        
-                                req(input$countriesDropdown3)
-                                
-                                if (length(input$yearsDropdown3) == 1) {
-                                        
-                                plot <- ggplot(survey_means(), 
-                                               aes(x = !!sym(input$xDropdown3), y = !!sym(input$yDropdown3))) +
-                                        geom_point(size = 4) +
-                                        geom_smooth(method = "lm", formula = "y ~ x",
-                                                    se = FALSE, color = "gray20") +
-                                        labs(title = "\n",
-                                             x = paste("\n", participation_labels[input$xDropdown3]),
-                                             y = paste(participation_labels[input$yDropdown3], "\n")) +
-                                        theme_bw() +
-                                        theme(  legend.position = "top",
-                                                legend.title = element_text(size = 20),
-                                                strip.text = element_text(size = 20),
-                                                legend.text = element_text(size = 20),
-                                                axis.title = element_text(size = 20),
-                                                axis.text.x = element_text(angle = 90, hjust = 1),
-                                                axis.text = element_text(size = 20)) +
-                                        scale_x_continuous(labels = function(x) paste0(x*100, "%")) +
-                                        scale_y_continuous(labels = function(x) paste0(x*100, "%"))
-                                
-                                } else if (length(input$yearsDropdown3) > 1) {
-                                        
-                                        # Create a custom color palette with a unique color for each year
-                                        custom_palette <- scales::hue_pal()(length(unique(input$yearsDropdown3)))
-                                        
-                                        plot <- ggplot(survey_means(), 
-                                                       aes(x = !!sym(input$xDropdown3), 
-                                                           y = !!sym(input$yDropdown3),
-                                                           colour = factor(year))) +
-                                                geom_point(size = 4) +
-                                                geom_smooth(method = "lm", formula = "y ~ x",
-                                                            se = FALSE, color = "gray20") +
-                                                labs(title = "\n",
-                                                     x = paste("\n", participation_labels[input$xDropdown3]),
-                                                     y = paste(participation_labels[input$yDropdown3], "\n")) +
-                                                theme_bw() +
-                                                theme(  legend.position = "top",
-                                                        legend.title = element_text(size = 20),
-                                                        strip.text = element_text(size = 20),
-                                                        legend.text = element_text(size = 20),
-                                                        axis.title = element_text(size = 20),
-                                                        axis.text.x = element_text(angle = 90, hjust = 1),
-                                                        axis.text = element_text(size = 20)) +
-                                                scale_x_continuous(labels = function(x) paste0(x*100, "%")) +
-                                                scale_y_continuous(labels = function(x) paste0(x*100, "%")) +
-                                                scale_colour_grey(name = "")
-                                        
-                                }
-                                
-                                
-                                if (input$levelOfAnalysis3 == "europe") {
-                                        
-                                        plotHeight <- 600
-                                        
-                                } else if (input$levelOfAnalysis3 == "region") {
-                                        
-                                        plot <- plot + facet_wrap(~region, ncol = 2)
-                                        plotHeight <- max(400, ceiling(length(input$regionsDropdown3) / 2) * 400)
-                                        
-                                } else if (input$levelOfAnalysis3 == "country") {
-                                        
-                                        plot <- plot + facet_wrap(~country, ncol = 4)
-                                        plotHeight <- max(400, ceiling(length(input$countriesDropdown3) / 4) * 400)
-                                }
-                                
-                                # Return the plot with the specified height
-                                return(plot)
-                                
-                        }, height = function() { 
-                                
-                                # Use reactive to return the height based on the input$levelOfAnalysis1 value
-                                if (input$levelOfAnalysis3 == "europe") {
-                                        
-                                        return(600) # This should match the plotHeight for "countries" above
-                                        
-                                } else if (input$levelOfAnalysis3 == "region")  {
-                                        
-                                        return(max(400, ceiling(length(input$regionsDropdown3) / 2) * 400))
-                                        
-                                } else if (input$levelOfAnalysis3 == "country") {
-                                        
-                                        return(max(400, ceiling(length(input$countriesDropdown3) / 4) * 400))  
-                                }
-                        })
-                        
+        
+        # longitudinal: server ----------------------------------------------------
+        
+        longitudinal_data <- reactive({
+                
+                need_selection(input$participationDropdown1, "form of participation")
+                
+                ess_means |>
+                        filter(is.na(subgroup)) |>
+                        filter_level(input$levelOfAnalysis1, 
+                                     input$regionsDropdown1, input$countriesDropdown1) |>
+                        filter(if_any(all_of(input$participationDropdown1), ~ !is.na(.)))
+        })
+        
+        output$longitudinalPlot <- renderPlot({
+                
+                plot_longitudinal(longitudinal_data(),
+                                  participation = input$participationDropdown1, 
+                                  level = input$levelOfAnalysis1,
+                                  years = ess_years)
+                
+        }, height = function() { 
+                
+                height_level(input$levelOfAnalysis1, input$regionsDropdown1, input$countriesDropdown1)
+        })
+        
+        output$longitudinalTable <- renderTable({
+                
+                table_means(longitudinal_data(),
+                            participation = input$participationDropdown1, 
+                            level = input$levelOfAnalysis1)
+        })
+        
+        # subgroup: server --------------------------------------------------------
+        
+        subgroup_means <- reactive({
+                
+                need_selection(input$yearsDropdown2, "year")
+                
+                ess_means |>
+                        filter(year %in% input$yearsDropdown2,
+                               subgroup == input$subgroupDropdown2)
+        })
+        
+        countries_before2 <- reactiveVal(ess_countries)
+        
+        observeEvent(subgroup_means(), {
+                
+                countries <- sort(unique(subgroup_means()$country))
+                
+                updatePickerInput(session, "countriesDropdown2",
+                                  choices = countries,
+                                  selected = keep_countries(input$countriesDropdown2, 
+                                                            before = countries_before2(), 
+                                                            after = countries))
+                
+                countries_before2(countries)
+        })
+        
+        observeEvent(list(subgroup_means(), input$countriesDropdown2), {
+                
+                forms <- subgroup_means() |>
+                        filter(country %in% input$countriesDropdown2) |>
+                        available_forms(participation_labels)
+                
+                updateSelectInput(session, "participationDropdown2",
+                                  choices = forms,
+                                  selected = keep_selected(input$participationDropdown2, forms, "voted"))
+        })
+        
+        subgroup_data <- reactive({
+                
+                subgroup_means() |>
+                        filter_level(input$levelOfAnalysis2, 
+                                     input$regionsDropdown2, input$countriesDropdown2) |>
+                        need_data(input$participationDropdown2)
+        })
+        
+        output$subgroupPlot <- renderPlot({
+                
+                plot_subgroup(subgroup_data(),
+                              participation = input$participationDropdown2,
+                              subgroup = input$subgroupDropdown2,
+                              level = input$levelOfAnalysis2,
+                              years = input$yearsDropdown2)
+                
+        }, height = function() { 
+                
+                height_level(input$levelOfAnalysis2, input$regionsDropdown2, input$countriesDropdown2)
+        })
+        
+        output$subgroupTable <- renderTable({
+                
+                table_means(subgroup_data(),
+                            participation = input$participationDropdown2,
+                            level = input$levelOfAnalysis2,
+                            subgroup = input$subgroupDropdown2)
+        })
+        
+        # correlation: server -----------------------------------------------------
+        
+        correlation_means <- reactive({
+                
+                need_selection(input$yearsDropdown3, "year")
+                
+                ess_means |>
+                        filter(year %in% input$yearsDropdown3,
+                               is.na(subgroup))
+        })
+        
+        # one year is enough if the points are countries
+        observeEvent(input$pointsDropdown3, {
+                
+                updatePickerInput(session, "yearsDropdown3",
+                                  selected = if (input$pointsDropdown3 == "country") max(ess_years) else ess_years)
+        }, ignoreInit = TRUE)
+        
+        output$correlationDescription <- renderText({
+                
+                if (input$pointsDropdown3 == "country") {
+                        "Each point is a country, and all countries count equally. The line shows the linear trend."
+                } else {
+                        "Each point is a year. The line shows the linear trend."
                 }
+        })
+        
+        # if the points are countries, the level is always country
+        correlation_level <- reactive({
+                
+                if (input$pointsDropdown3 == "country") "country" else input$levelOfAnalysis3
+        })
+        
+        correlation_countries <- reactive({
+                
+                if (input$pointsDropdown3 == "country") input$pointsCountries3 else input$countriesDropdown3
+        })
+        
+        countries_before3 <- reactiveVal(ess_countries)
+        
+        observeEvent(correlation_means(), {
+                
+                countries <- sort(unique(correlation_means()$country))
+                
+                updatePickerInput(session, "countriesDropdown3",
+                                  choices = countries,
+                                  selected = keep_countries(input$countriesDropdown3, 
+                                                            before = countries_before3(), 
+                                                            after = countries))
+                
+                countries_before3(countries)
+        })
+        
+        observeEvent(list(correlation_means(), correlation_countries()), {
+                
+                forms <- correlation_means() |>
+                        filter(country %in% correlation_countries()) |>
+                        available_forms(all_labels)
+                
+                updateSelectInput(session, "yDropdown3",
+                                  choices = forms,
+                                  selected = keep_selected(input$yDropdown3, forms, "voted"))
+                
+                updateSelectInput(session, "xDropdown3",
+                                  choices = forms,
+                                  selected = keep_selected(input$xDropdown3, forms, "contplt"))
+        })
+        
+        correlation_data <- reactive({
+                
+                correlation_means() |>
+                        filter_level(correlation_level(), 
+                                     input$regionsDropdown3, correlation_countries()) |>
+                        need_data(c(input$xDropdown3, input$yDropdown3))
+        })
+        
+        output$correlationPlot <- renderPlot({
+                
+                correlation_data() |>
+                        need_points(input$xDropdown3, input$yDropdown3, input$pointsDropdown3) |>
+                        plot_correlation(x = input$xDropdown3, 
+                                         y = input$yDropdown3,
+                                         level = correlation_level(),
+                                         years = input$yearsDropdown3,
+                                         points = input$pointsDropdown3)
+                
+        }, height = function() { 
+                
+                if (input$pointsDropdown3 == "country") {
+                        height_years(input$yearsDropdown3)
+                } else {
+                        height_level(input$levelOfAnalysis3, input$regionsDropdown3, input$countriesDropdown3)
+                }
+        })
+        
+        output$correlationTable <- renderTable({
+                
+                table_correlation(correlation_data(),
+                                  x = input$xDropdown3, 
+                                  y = input$yDropdown3,
+                                  level = correlation_level())
         })
 }
 
-# Run the application 
+# run the application -----------------------------------------------------
+
 shinyApp(ui = ui, server = server)

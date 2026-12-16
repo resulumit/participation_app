@@ -1,23 +1,30 @@
 ## Notes
 
-### Data Sources:
+### Reading the plots and tables
 
-The data for this application is derived from two publicly available sources:
+**Years.** Each year labels one round of the [European Social Survey](https://www.europeansocialsurvey.org) (ESS). The app uses rounds 1 to 11. Fieldwork can extend beyond that year. ESS data are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
-- [European Social Survey](https://ess-search.nsd.no/) (ESS): This survey is conducted every two years since 2002, with over 20 European countries participating in each wave. The most recent wave (10th) was conducted in 2020. While some countries have participated in all waves, others have only participated once or a few times. Additionally, not all survey questions are asked every year. Therefore, certain combinations of variables, countries, and years may lead to unexpected results.
+**Europe.** The app includes 38 countries across all rounds. The countries contributing to an estimate can change from one round to the next. *Europe (same 15 countries)* restricts the comparison to countries that participated in all 11 rounds. A particular question may still be missing in some countries or years. The regions follow the EuroVoc classification.
 
-- [International IDEA](https://www.idea.int/data-tools/data/voter-turnout-database) (IDEA): This organization provides electoral data, including voter turnout figures. The data from IDEA has been weighted by population size to create averages for Europe and European regions.
+**Correlation Analysis.** Each point pairs two percentages for the same place and survey year. The points can be years or countries. If they are countries, each year has its own panel, and all countries count equally whatever their population. For example, one point might show the percentage who signed a petition and the percentage who boycotted a product. The two percentages can come from different numbers of respondents. The graph does not show how many people did both. The fitted line summarises the relationship across the points shown in each panel.
 
-### Variable Notes:
+**Respondents.** The tables show the number of people with valid answers for each survey estimate. These counts are unweighted. The percentages use survey weights to account for survey design and the composition of the sample. When combining countries, the app also accounts for differences in population size. Missing observations are omitted.
 
-- "Voted in the last election": This variable refers to the respondent's participation in the most recent parliamentary or presidential election.
+### Two ways of measuring voting
 
-- "Turnout: ... (electoral data)": These variables represent the percentage of eligible voters who participated in the most recent relevant election type. The data for these variables is sourced from IDEA, where "European" refers to turnout in elections for the European Parliament. The continent and region-level averages are estimated based on electorate weights.
+**Voted in the last national election** comes from the ESS. It is the percentage of eligible respondents who reported voting, among those who answered yes or no.
 
-- "Member of a trade union": This variable combines responses of "Yes, currently" and "Yes, previously" into a single "Yes" category.
+**Turnout (electoral data)** comes from [International IDEA](https://www.idea.int/data-tools/data/voter-turnout-database). It measures votes cast as a percentage of registered voters. The app shows parliamentary, presidential and European Parliament elections separately. There is no survey respondent count for these figures.
 
-- "Age" and "Household Income": The subgroups for these variables were created using the median values across all observations --- respectively 48 and 5.
+For each type of election, the app carries the last available figure forward until another election is recorded. A figure shown for a survey year may therefore refer to an earlier election. If two elections of the same type took place in one year, the app uses their average. Regional and European averages weight countries by voting-age population.
 
-### App:
+### Comparing groups
 
-This application was developed by [Resul Umit](https://resulumit.com/) (2023) for teaching and learning purposes. The code behind the app is available at [https://github.com/resulumit/participation_app]().
+- **Education** uses the highest level of education completed. The higher group includes respondents with a bachelor’s degree or equivalent or a higher qualification. Current enrolment alone does not place someone in that group.
+- **Member of a trade union** includes both current and former members in the “Yes” group.
+- **Age and household income** (in deciles within each country) use separate medians calculated across respondents from all countries and rounds. Each median is held fixed when you change the country or year. Respondents at the median are included in the higher group.
+- **Ever unemployed for more than three months** covers any such period in the respondent’s life.
+
+### About the app
+
+[Resul Umit](https://resulumit.com/) developed the app for teaching and learning in 2023. The [GitHub repository](https://github.com/resulumit/participation_app) includes the app and the code used to prepare the data.
