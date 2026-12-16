@@ -2,7 +2,7 @@
 
 A Shiny app to explore how people take part in politics across Europe, with data from 38 countries across 11 survey rounds labelled 2002 to 2023. It is designed for teaching and learning, and does not require any experience with statistics or programming.
 
-The app is available at <https://resulumit.shinyapps.io/participation/>.
+The app is available at <https://resulumit-participation.share.connect.posit.cloud/>.
 
 ## What you can explore
 
@@ -86,7 +86,3 @@ To add a survey variable, check its coding across rounds. Update the import list
 ## Feedback
 
 Please [open an issue](https://github.com/resulumit/participation_app/issues) to report an error, suggest an improvement, or share how you use the app in your teaching.
-
-## Author
-
-Developed by [Resul Umit](https://resulumit.com).
