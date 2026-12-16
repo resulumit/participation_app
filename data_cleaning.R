@@ -76,7 +76,8 @@ all_data <- lapply(dta_files, load_selected_vars, vars = actual_variable_names)
 
 # Combine the data into a single dataframe
 combined_data <- do.call(rbind, all_data) |>
-        mutate(year = case_when(essround == 10 ~ 2020,
+        mutate(year = case_when(essround == 11 ~ 2023,
+                                essround == 10 ~ 2020,
                                 essround == 9 ~ 2018,
                                 essround == 8 ~ 2016,
                                 essround == 7 ~ 2014,
@@ -197,7 +198,7 @@ df <- combined_data |>
                                   TRUE ~ wrkorg)
                )|>
         select(-essround, -cntry, -vote, -gndr, -pbldmn, -pbldmna, -eisced) |>
-        group_by(region, country, year, pweight) |>  # Replace 'group' with the actual grouping variable(s)
+        group_by(region, country, year, pweight) |>
         mutate(
                 across(where(is.numeric), ~ if(n_distinct(.) == 1) rep(NA_real_, length(.)) else .),
                 across(where(is.character), ~ if(n_distinct(.) == 1) rep(NA_character_, length(.)) else .)
@@ -334,7 +335,7 @@ for (a in 1:length(years_ess)) {
                                 svydesign(
                                         ids = ~ 1,
                                         data = df1,
-                                        weights = ~pspwght * pweight
+                                        weights = ~ pspwght * pweight
                                 )
                         
                         # the means
@@ -420,7 +421,7 @@ for (a in 1:length(years_ess)) {
                                 svydesign(
                                         ids = ~ 1,
                                         data = df1,
-                                        weights = ~pspwght * pweight
+                                        weights = ~ pspwght * pweight
                                 )
                         
                         # the means
@@ -874,4 +875,4 @@ df_country_subgroup <- bind_rows(subgroup_country) |>
 df_all <- rbind(df_europe, df_region, df_country, df_europe_subgroup, df_region_subgroup, df_country_subgroup) |>
         left_join(idea_combined, by = c("level", "region", "country", "year"))
 
-export(see, "ess_means.Rdata")
+export(df_all, "ess_means.Rdata")

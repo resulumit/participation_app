@@ -1,11 +1,15 @@
 library(rio)
 library(tidyverse)
+library(plotly)
 library(shiny)
 library(shinyWidgets)
 library(markdown)
 
 # Load the dataset
 ess_means <- import("ess_means.Rdata")
+
+# Get years
+ess_years <- rev(unique(sort(ess_means$year)))
 
 # Create a mapping between values and labels
 subgroup_labels <- c(
@@ -158,10 +162,10 @@ ui <- fluidPage(
                                 # Years
                                 pickerInput("yearsDropdown2", 
                                             label = "Year(s)", 
-                                            choices = rev(seq(2002, 2020, by = 2)),
+                                            choices = ess_years,
                                             options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
                                             multiple = TRUE,
-                                            selected = 2020),
+                                            selected = 2023),
                         ),
                         
                         conditionalPanel(
@@ -212,12 +216,18 @@ ui <- fluidPage(
                                 # Years
                                 pickerInput("yearsDropdown3", 
                                             label = "Year(s)", 
-                                            choices = rev(seq(2002, 2020, by = 2)),
+                                            choices = ess_years,
                                             options = list(`actions-box` = TRUE, `selected-text-format` = "count"),
                                             multiple = TRUE,
-                                            selected = 2020)
+                                            selected = ess_years)
                                 
-                        )
+                        )#,
+                        
+                        # the download button
+                        #conditionalPanel(
+                        #        condition = "input.tabs != 'Notes'", # Show download button only if NOT in the Notes tab
+                        #        downloadButton("download_plot", "Download Plot")
+                        #)
                 ),
                 
                 # Main panel for displaying outputs
@@ -289,15 +299,16 @@ server <- function(input, output, session) {
                                              color = "") +
                                         theme_bw() +
                                         theme(  legend.position = "top",
-                                                strip.text = element_text(size = 20),
                                                 legend.title = element_text(size = 20),
-                                                legend.text = element_text(size = 20),
+                                                legend.text = element_text(size = 16),
+                                                strip.text = element_text(size = 20),
                                                 axis.text = element_text(size = 20),
                                                 axis.title = element_blank()) +
-                                        guides(label.hjust = 0) +
+                                        guides(label.hjust = 0,
+                                               color = guide_legend(ncol = 2)) +
                                         labs(x = "", y = "") +
-                                        scale_x_continuous(limits = c(2000, 2020),
-                                                           breaks = c(2002, 2010, 2018)) +
+                                        scale_x_continuous(limits = c(2000, 2025),
+                                                           breaks = c(2002, 2012, 2023)) +
                                         scale_y_continuous(limits = c(0, 1),
                                                            breaks = c(0.25, 0.75),
                                                            labels = function(x) paste0(x*100, "%")) +
@@ -336,7 +347,7 @@ server <- function(input, output, session) {
                                  } else if (input$levelOfAnalysis1 == "country") {
                                          
                                          return(max(400, ceiling(length(input$countriesDropdown1) / 4) * 400))  
-                                }
+                                 }
                         })
                         
 
@@ -549,8 +560,8 @@ server <- function(input, output, session) {
                         observeEvent(c(input$yearsDropdown3, input$countriesDropdown3), {
                                 
                                 filtered_data <- ess_means |>
-                                        filter(year %in% input$yearsDropdown2,
-                                               country %in% input$countriesDropdown2)
+                                        filter(year %in% input$yearsDropdown3,
+                                               country %in% input$countriesDropdown3)
                                 
                                 # Extract the column names from the participation_labels
                                 participation_form_cols <- names(participation_labels)[!names(participation_labels) %in% c("voted_par", "voted_pre", "voted_ep")]
@@ -578,7 +589,8 @@ server <- function(input, output, session) {
                         survey_means <- reactive({
                                 
                                 data <- ess_means |>
-                                        filter(year %in% input$yearsDropdown3)
+                                        filter(year %in% input$yearsDropdown3,
+                                               is.na(subgroup))
                                 
                                 if (input$levelOfAnalysis3 == "europe") {
                                         
@@ -695,6 +707,7 @@ server <- function(input, output, session) {
                         })
                         
                 }
+                
         })
 }
 
