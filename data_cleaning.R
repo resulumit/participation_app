@@ -65,7 +65,7 @@ load_selected_vars <- function(file, vars) {
 
 
 # Specify the folder path
-folder_path <- "data_raw/ess"
+folder_path <- "_data_raw/ess"
 
 # List all ".dta" files in the folder
 dta_files <- list.files(folder_path, pattern = "\\.dta$", full.names = TRUE)
@@ -217,7 +217,7 @@ country_region_ess <- df |>
         select(country, region) |>
         distinct()
 
-df_idea <- import("data_raw/idea_export_voter_turnout_database_region.xlsx") |>
+df_idea <- import("_data_raw/idea_export_voter_turnout_database_region.xlsx") |>
         mutate(country = countrycode(ISO2, origin = "iso2c", destination = "country.name")) |>
         select(country, year = Year, election_type = "Election Type",
                turnout = "Voter Turnout", population = "Voting age population") |>
