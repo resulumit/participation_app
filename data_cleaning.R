@@ -1,30 +1,31 @@
+# this script prepares the data for the app, from two sources, kept in _data_raw:
+# ess, all rounds in stata format: https://www.europeansocialsurvey.org
+# idea, voter turnout database: https://www.idea.int/data-tools/data/voter-turnout-database
+
 # load the required libraries ---------------------------------------------
 
 library(rio)
 library(tidyverse)
 library(survey)
 library(countrycode)
-library(viridis)
 
-# import datasets ---------------------------------------------------------
+# variables ---------------------------------------------------------------
 
-# Define the desired variable names and descriptions
-desired_vars <- c(
-        essround = "ess round",
-        cntry = "country",
-        pspwght = "Post-stratification weight including design weight [for country-based analysis]",
-        pweight = "Population size weight (must be combined with dweight or pspwght) [to combine data from multiple countries]",
-        gndr = "Gender", 
+vars_ess <- c(
+        essround = "ESS round",
+        cntry = "Country",
+        pspwght = "Post-stratification weight including design weight",
+        pweight = "Population size weight",
+        gndr = "Gender",
         agea = "Age",
-        electorate = "Electorate",
-        hinctnta = "Household income",
-        eisced = "Education", 
+        hinctnta = "Household income, in deciles",
+        eisced = "Education",
         domicil = "Domicile",
         ctzcntr = "Citizen of country",
         brncntr = "Born in country",
         rlgblg  = "Belonging to particular religion or denomination",
         dscrgrp = "Member of a group discriminated against in this country",
-        uemp12m = "Any period of unemployment and work seeking lasted 12 months or more",
+        uemp3m = "Ever unemployed and seeking work for a period more than three months",
         mbtru  = "Member of trade union or similar organisation",
         vote = "Voted in the last national election",
         contplt = "Contacted a politician",
@@ -32,8 +33,8 @@ desired_vars <- c(
         sgnptit = "Signed a petition",
         donprty = "Donated to a party",
         pbldmn = "Taken part in lawful public demonstration",
-        ilglpst = "Participated illegal protest activities",
         pbldmna = "Attended a demonstration",
+        ilglpst = "Participated in illegal protest activities",
         pstplonl = "Posted about politics online",
         bctprd = "Boycotted a product",
         bghtprd = "Bought a product",
@@ -42,837 +43,268 @@ desired_vars <- c(
         volunfp = "Volunteered for an organisation"
 )
 
-# List of actual variable names (i.e., the names of the elements in the desired_vars list)
-actual_variable_names <- names(desired_vars)
+vars_outcome <- c("voted", "contplt", "badge", "demo", "bghtprd", "sgnptit", "bctprd",
+                  "donprty", "pstplonl", "volunfp", "ilglpst", "wrkprty", "wrkorg")
 
-# Function to load specific variables from a .dta file
-load_selected_vars <- function(file, vars) {
+vars_subgroup <- c("uni", "gender", "agea", "electorate", "hinctnta", "ctzcntr", "brncntr",
+                   "rlgblg", "dscrgrp", "uemp3m", "mbtru")
+
+vars_turnout <- c("voted_par", "voted_pre", "voted_ep")
+
+# years and regions -------------------------------------------------------
+
+# one year for each round, in order
+years_ess <- c(2002, 2004, 2006, 2008, 2010, 2012, 2014, 2016, 2018, 2020, 2023)
+
+# regions as defined by eurovoc
+western <- c("Austria", "Belgium", "France", "Germany", "Ireland", "Luxembourg",
+             "Netherlands", "Switzerland", "United Kingdom")
+
+central_eastern <- c("Albania", "Bulgaria", "Croatia", "Czechia", "Estonia", "Hungary",
+                     "Kosovo", "Latvia", "Lithuania", "Montenegro", "North Macedonia",
+                     "Poland", "Romania", "Russia", "Serbia", "Slovakia", "Slovenia",
+                     "Ukraine")
+
+southern <- c("Cyprus", "Greece", "Italy", "Portugal", "Spain", "Turkey")
+
+northern <- c("Denmark", "Finland", "Iceland", "Norway", "Sweden")
+
+# import ess --------------------------------------------------------------
+
+import_ess <- function(file) {
+
         data <- import(file)
-        existing_vars <- intersect(names(data), vars)
-        
-        # Subset the data based on the existing variables
-        sub_data <- data[, existing_vars, drop = FALSE]
-        
-        # Add the missing columns with NA values
-        missing_vars <- setdiff(vars, existing_vars)
-        for (var in missing_vars) {
-                sub_data[[var]] <- NA
+
+        # round 10 self-completion does not have rlgblg
+        # those who do not belong to a religion are tagged as "a" in rlgdnm
+        if (!"rlgblg" %in% names(data)) {
+                data <- data |>
+                        mutate(rlgblg = case_when(!is.na(rlgdnm) ~ 1,
+                                                  haven::na_tag(rlgdnm) == "a" ~ 2))
         }
-        
-        # Return the data with the same structure
-        return(sub_data[, vars, drop = FALSE])
+
+        # not every question is in every round
+        data[setdiff(names(vars_ess), names(data))] <- NA
+
+        return(data[, names(vars_ess)])
 }
 
+files_ess <- list.files("_data_raw/ess", pattern = "\\.dta$", full.names = TRUE)
 
-# Specify the folder path
-folder_path <- "_data_raw/ess"
+df_raw <- lapply(files_ess, import_ess) |>
+        do.call(what = rbind)
 
-# List all ".dta" files in the folder
-dta_files <- list.files(folder_path, pattern = "\\.dta$", full.names = TRUE)
+# clean ess ---------------------------------------------------------------
 
-# Load and bind data from all files
-all_data <- lapply(dta_files, load_selected_vars, vars = actual_variable_names)
-
-
-# Combine the data into a single dataframe
-combined_data <- do.call(rbind, all_data) |>
-        mutate(year = case_when(essround == 11 ~ 2023,
-                                essround == 10 ~ 2020,
-                                essround == 9 ~ 2018,
-                                essround == 8 ~ 2016,
-                                essround == 7 ~ 2014,
-                                essround == 6 ~ 2012,
-                                essround == 5 ~ 2010,
-                                essround == 4 ~ 2008,
-                                essround == 3 ~ 2006,
-                                essround == 2 ~ 2004,
-                                essround == 1 ~ 2002
-                                ))
-
-df <- combined_data |>
+# don't know, refusal, and no answer are treated as missing
+df <- df_raw |>
         mutate(
-                country = countrycode(cntry, origin = "iso2c", destination = "country.name"),
-                country = if_else(cntry == "XK", "Kosovo", country),
-                region = ifelse(
-                        country %in% c(
-                                "Belgium",
-                                "France",
-                                "Netherlands",
-                                "Ireland",
-                                "United Kingdom",
-                                "Luxembourg",
-                                "Switzerland",
-                                "Austria",
-                                "Germany"
-                        ),
-                        "Western Europe",
-                        ifelse(
-                                country %in% c(
-                                        "Bulgaria",
-                                        "Czechia",
-                                        "Estonia",
-                                        "Croatia",
-                                        "Hungary",
-                                        "Lithuania",
-                                        "Poland",
-                                        "Slovenia",
-                                        "Slovakia",
-                                        "Latvia",
-                                        "Romania",
-                                        "Montenegro",
-                                        "North Macedonia",
-                                        "Albania",
-                                        "Kosovo",
-                                        "Serbia",
-                                        "Russia",
-                                        "Ukraine"
-                                ),
-                                "Central and Eastern Europe",
-                                ifelse(
-                                        country %in% c("Greece", "Italy", "Spain", "Portugal", "Cyprus", "Turkey"),
-                                        "Southern Europe",
-                                        ifelse(
-                                                country %in% c("Iceland", "Norway", "Denmark", "Sweden", "Finland"),
-                                                "Northern Europe",
-                                                "Other"
-                                        )
-                                )
-                        )
-                )
+                year = years_ess[essround],
+                country = countrycode(cntry, origin = "iso2c", destination = "country.name",
+                                      custom_match = c("XK" = "Kosovo")),
+                region = case_when(country %in% western ~ "Western Europe",
+                                   country %in% central_eastern ~ "Central and Eastern Europe",
+                                   country %in% southern ~ "Southern Europe",
+                                   country %in% northern ~ "Northern Europe",
+                                   TRUE ~ "Other")
         ) |>
         filter(country != "Israel") |>
-        mutate(voted = case_when(vote == 2 ~ 0,
-                                 vote == 3 ~ NA_real_,
-                                 TRUE ~ vote),
-               uni = case_when(eisced %in% c(6, 7) ~ "Yes",
-                               eisced %in% c(0, 1, 2, 3, 4, 5) ~ "No",
-                               TRUE ~ NA_character_),
-               electorate = case_when(vote == 1 ~ "Voted",
-                                      vote == 2 ~ "Didn't\nVote",
-                                      vote == 3 ~ "Not\nEligible"),
-               gender = case_when(gndr == 1 ~ "Male",
-                                  gndr == 2 ~ "Female"),
-               agea = case_when(agea < 48 ~ "Below\nMedian", 
-                                agea >= 48 ~ "At or Above\nMedian"),
-               hinctnta = case_when(hinctnta < 5 ~ "Below\nMedian", 
-                                    hinctnta >= 5 ~ "At or Above\nMedian"),
-               ctzcntr = case_when(ctzcntr == 1 ~ "Yes",
-                                   ctzcntr == 2 ~ "No"),
-               brncntr = case_when(brncntr == 1 ~ "Yes",
-                                   brncntr == 2 ~ "No"),
-               rlgblg = case_when(rlgblg == 1 ~ "Yes",
-                                  rlgblg == 2 ~ "No"),
-               dscrgrp = case_when(dscrgrp == 1 ~ "Yes",
-                                   dscrgrp == 2 ~ "No"),
-               uemp12m = case_when(uemp12m == 1 ~ "Yes",
-                                   uemp12m == 2 ~ "No"),
-               mbtru  = case_when(mbtru == 1 ~ "Yes",
-                                  mbtru == 2 ~ "Yes",
-                                  mbtru == 3 ~ "No"),
-               contplt = case_when(contplt == 2 ~ 0,
-                                   TRUE ~ contplt),
-               donprty = case_when(donprty == 2 ~ 0,
-                                   TRUE ~ donprty),
-               badge = case_when(badge == 2 ~ 0,
-                                 TRUE ~ badge),
-               sgnptit = case_when(sgnptit == 2 ~ 0,
-                                   TRUE ~ sgnptit),
-               pbldmn = case_when(pbldmn == 2 ~ 0,
-                                  TRUE ~ pbldmn),
-               pbldmna = case_when(pbldmna == 2 ~ 0,
-                                   TRUE ~ pbldmna),
-               demo = if_else(year < 2020, pbldmn, pbldmna),
-               bctprd = case_when(bctprd == 2 ~ 0,
-                                  TRUE ~ bctprd),
-               pstplonl = case_when(pstplonl == 2 ~ 0,
-                                    TRUE ~ pstplonl),
-               ilglpst = case_when(ilglpst == 2 ~ 0,
-                                   TRUE ~ ilglpst),
-               volunfp = case_when(volunfp == 2 ~ 0,
-                                   TRUE ~ volunfp),
-               bghtprd = case_when(bghtprd == 2 ~ 0,
-                                   TRUE ~ bghtprd),
-               wrkprty = case_when(wrkprty == 2 ~ 0,
-                                   TRUE ~ wrkprty),
-               wrkorg = case_when(wrkorg == 2 ~ 0,
-                                  TRUE ~ wrkorg)
-               )|>
-        select(-essround, -cntry, -vote, -gndr, -pbldmn, -pbldmna, -eisced) |>
-        group_by(region, country, year, pweight) |>
         mutate(
-                across(where(is.numeric), ~ if(n_distinct(.) == 1) rep(NA_real_, length(.)) else .),
-                across(where(is.character), ~ if(n_distinct(.) == 1) rep(NA_character_, length(.)) else .)
+                # those who were not eligible to vote are not in the turnout
+                voted = case_when(vote == 1 ~ 1,
+                                  vote == 2 ~ 0),
+                electorate = case_when(vote == 1 ~ "Voted",
+                                       vote == 2 ~ "Didn't\nVote",
+                                       vote == 3 ~ "Not\nEligible"),
+
+                # the question has a new wording since round 10
+                demo = if_else(year < 2020, pbldmn, pbldmna),
+
+                # bachelor's degree or above
+                uni = case_when(eisced %in% c(6, 7) ~ "Yes",
+                                eisced %in% 0:5 ~ "No"),
+                gender = case_when(gndr == 1 ~ "Male",
+                                   gndr == 2 ~ "Female"),
+
+                # medians across all respondents, in all countries and rounds
+                agea = case_when(agea < median(agea, na.rm = TRUE) ~ "Below\nMedian",
+                                 agea >= median(agea, na.rm = TRUE) ~ "At or Above\nMedian"),
+                hinctnta = case_when(hinctnta < median(hinctnta, na.rm = TRUE) ~ "Below\nMedian",
+                                     hinctnta >= median(hinctnta, na.rm = TRUE) ~ "At or Above\nMedian"),
+
+                # current and previous members
+                mbtru = case_when(mbtru %in% c(1, 2) ~ "Yes",
+                                  mbtru == 3 ~ "No"),
+
+                across(c(ctzcntr, brncntr, rlgblg, dscrgrp, uemp3m),
+                       ~ case_when(. == 1 ~ "Yes",
+                                   . == 2 ~ "No")),
+                across(all_of(setdiff(vars_outcome, "voted")),
+                       ~ case_when(. == 1 ~ 1,
+                                   . == 2 ~ 0))
         ) |>
-        ungroup()
+        select(region, country, year, pspwght, pweight, domicil,
+               all_of(vars_subgroup), all_of(vars_outcome)) |>
         
-export(df, "ess.Rdata")
+        # drop the subgroups without any variation in a country and year
+        # for example, education is not harmonised for some countries in early rounds
+        group_by(country, year) |>
+        mutate(across(all_of(vars_subgroup), 
+                      ~ if (n_distinct(.) == 1) NA_character_ else .)) |>
+        ungroup()
 
-##########################################################################
-# idea_turnout
-########################################################################## 
+# countries in every round, to compare the same countries over time
+countries_same <- df |>
+        distinct(country, year) |>
+        count(country) |>
+        filter(n == length(years_ess)) |>
+        pull(country)
 
-years_ess <- unique(sort(df$year))
-countries_ess <- unique(sort(df$country))
-country_region_ess <- df |>
-        select(country, region) |>
-        distinct()
+# import and clean idea ---------------------------------------------------
 
 df_idea <- import("_data_raw/idea_export_voter_turnout_database_region.xlsx") |>
-        mutate(country = countrycode(ISO2, origin = "iso2c", destination = "country.name")) |>
-        select(country, year = Year, election_type = "Election Type",
-               turnout = "Voter Turnout", population = "Voting age population") |>
-        mutate(turnout = parse_number(turnout) / 100,
-               election_type = tolower(election_type),
-               population = as.numeric(gsub(",", "", population))) |>
-        mutate(year = as.numeric(substr(year, start = 1, stop = 4))) |>
-        filter(between(year, min(years_ess) - 5, max(years_ess)),
-               country %in% countries_ess) |>
-        group_by(country, year, election_type) |>
-        summarise(turnout = mean(turnout, na.rm = TRUE),
-                  population = mean(population, na.rm = TRUE)) |>
+        mutate(country = countrycode(ISO2, origin = "iso2c", destination = "country.name",
+                                     custom_match = c("KV" = "Kosovo"), warn = FALSE),
+               year = as.numeric(substr(Year, start = 1, stop = 4)),
+               turnout = parse_number(`Voter Turnout`) / 100,
+               population = parse_number(`Voting age population`),
+               election = case_when(`Election Type` == "Parliamentary" ~ "voted_par",
+                                    `Election Type` == "Presidential" ~ "voted_pre",
+                                    `Election Type` == "EU Parliament" ~ "voted_ep")) |>
+        filter(country %in% df$country) |>
+
+        # if there are two elections of the same type in a year, take the average
+        group_by(country, year, election) |>
+        summarise(across(c(turnout, population), ~ mean(., na.rm = TRUE)), .groups = "drop") |>
         group_by(country, year) |>
         mutate(population = mean(population, na.rm = TRUE)) |>
         ungroup() |>
-        pivot_wider(id_cols = c("country", "year", "population"), 
-                    names_from = "election_type", values_from = "turnout") |>
-        rename(voted_par = "parliamentary", voted_pre = "presidential",
-               voted_ep = "eu parliament")
+        pivot_wider(names_from = "election", values_from = "turnout")
 
-# Create a data frame with all combinations of 'country' and 'year'
-df_idea_expanded <- expand.grid(country = countries_ess, year = (min(years_ess) - 5):max(years_ess)) |>
+# each year has the most recent election, going back to five years before the first round
+df_turnout <- expand_grid(country = unique(df$country),
+                          year = (min(years_ess) - 5):max(years_ess)) |>
         left_join(df_idea, by = c("country", "year")) |>
+        left_join(distinct(df, country, region), by = "country") |>
         group_by(country) |>
         arrange(year) |>
-        fill(population, voted_par, voted_pre, voted_ep) |>
+        fill(population, all_of(vars_turnout)) |>
         ungroup() |>
         filter(year %in% years_ess)
 
-idea_europe <- df_idea_expanded |>
-        group_by(year) |>
-        summarize(
-                across(
-                        .cols = c(voted_par, voted_pre, voted_ep),
-                        .fns = ~ifelse(
-                                sum(!is.na(.)) == 0, NA_real_, 
-                                sum(.[!is.na(.)] * population[!is.na(.)], na.rm = TRUE) / 
-                                        sum(population[!is.na(.)], na.rm = TRUE)
-                        ),
-                        .names = "weighted_avg_{.col}"
-                ),
-                .groups = "drop"
+# calculate turnout -------------------------------------------------------
+
+# averages are weighted by voting age population
+calculate_turnout <- function(data, groups) {
+
+        data |>
+                group_by(across(all_of(groups))) |>
+                summarise(across(all_of(vars_turnout),
+                                 ~ sum(. * population, na.rm = TRUE) /
+                                         sum(population[!is.na(.)], na.rm = TRUE)),
+                          .groups = "drop") |>
+                mutate(across(all_of(vars_turnout), ~ if_else(is.nan(.), NA_real_, .)))
+}
+
+turnout_all <- bind_rows(
+        europe = calculate_turnout(df_turnout, "year"),
+        europe_same = df_turnout |>
+                filter(country %in% countries_same) |>
+                calculate_turnout("year"),
+        region = calculate_turnout(df_turnout, c("region", "year")),
+        country = df_turnout |>
+                select(country, year, all_of(vars_turnout)),
+        .id = "level"
+)
+
+# calculate means ---------------------------------------------------------
+
+# pweight is constant within countries, so the same weights work at every level
+calculate_means <- function(data, outcome, groups) {
+
+        # keep the valid answers only, otherwise svyby returns 0 for groups without any
+        data <- data |>
+                filter(if_all(all_of(c(outcome, groups)), ~ !is.na(.)))
+
+        if (nrow(data) == 0) {
+                return(NULL)
+        }
+
+        design_ess <- svydesign(
+                ids = ~ 1,
+                data = data,
+                weights = ~ pspwght * pweight
+        )
+
+        means_ess <- svyby(
+                formula = reformulate(outcome),
+                by = reformulate(groups),
+                design = design_ess,
+                FUN = svymean
         ) |>
-        mutate(level = "europe", region = NA_character_, country = NA_character_) |>
-        select(level, region, country, year, voted_par = "weighted_avg_voted_par",
-               voted_pre = "weighted_avg_voted_pre",
-               voted_ep = "weighted_avg_voted_ep")
+                as_tibble() |>
+                rename(mean = all_of(outcome))
 
-idea_region <- df_idea_expanded |>
-        left_join(country_region_ess, by = "country") |>
-        group_by(region, year) |>
-        summarize(
-                across(
-                        .cols = c(voted_par, voted_pre, voted_ep),
-                        .fns = ~ifelse(
-                                sum(!is.na(.)) == 0, NA_real_, 
-                                sum(.[!is.na(.)] * population[!is.na(.)], na.rm = TRUE) / 
-                                        sum(population[!is.na(.)], na.rm = TRUE)
-                        ),
-                        .names = "weighted_avg_{.col}"
-                ),
-                .groups = "drop"
-        )  |>
-        mutate(level = "region", country = NA_character_) |>
-        select(level, region, country, year, voted_par = "weighted_avg_voted_par",
-               voted_pre = "weighted_avg_voted_pre",
-               voted_ep = "weighted_avg_voted_ep")
+        # number of respondents
+        n_ess <- data |>
+                count(across(all_of(groups)))
 
-idea_combined <- df_idea_expanded |>
-        mutate(level = "country", region = NA_character_) |>
-        select(level, region, country, year, voted_par,
-               voted_pre,
-               voted_ep) |>
-        rbind(idea_europe, idea_region) 
-
-##########################################################################
-# longitudinal analysis: europe
-##########################################################################        
-
-europe_datasets <- list()
-
-variables_outcome <- c("contplt",
-                       "badge",
-                       "demo",
-                       "sgnptit",
-                       "donprty",
-                       "ilglpst",
-                       "pstplonl",
-                       "bghtprd",
-                       "wrkprty",
-                       "wrkorg",
-                       "volunfp",
-                       "voted", 
-                       "bctprd")
-
-for (a in 1:length(years_ess)) {
-        for (b in 1:length(variables_outcome)) {
-                
-                # prepare the dataset
-                df1 <- df |>
-                        filter(year == years_ess[a]) |>
-                        select( variables_outcome[b],
-                                pspwght,
-                                pweight
-                        )
-                
-                # Check if df1 has exactly four columns and none of them are all NA.
-                if (ncol(df1) == 3 &&
-                    !any(sapply(df1, function(x)
-                            all(is.na(
-                                    x
-                            ))))) {
-                        # the design
-                        desing_europe <-
-                                svydesign(
-                                        ids = ~ 1,
-                                        data = df1,
-                                        weights = ~ pspwght * pweight
-                                )
-                        
-                        # the means
-                        means_europe <- svymean(
-                                x = as.formula(
-                                        paste(
-                                                "~",
-                                                variables_outcome[b]
-                                        )
-                                ),
-                                na.rm = TRUE,
-                                design = desing_europe
-                        ) 
-                        
-                        
-                        # Convert the mean result to a data frame or tibble
-                        means_europe <- as.data.frame(means_europe) |>
-                                mutate(year = years_ess[a]) |>
-                                select(year, mean) |>
-                                rename(!!variables_outcome[b] := mean)
-                                
-                        # Store the resulting datasets in the list
-                        europe_datasets[[paste(
-                                "means_europe_",
-                                a,
-                                "_",
-                                b,
-                                sep = ""
-                        )]] <- means_europe
-                        
-                } else {
-                        # Skip to the next iteration if the condition is not met.
-                        next
-                }
-                
-        }
+        return(left_join(means_ess, n_ess, by = groups))
 }
 
+groups_level <- list(europe = "year",
+                     europe_same = "year",
+                     region = c("region", "year"),
+                     country = c("country", "year"))
 
-df_europe <- bind_rows(europe_datasets) |>
-        select(year, voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg) |>
-        group_by(year) |>
-        summarise(across(voted:wrkorg, ~ if(all(is.na(.))) NA else max(., na.rm = TRUE), .names = "max_{.col}")) |>
-        rename_with(~ gsub("^max_", "", .), starts_with("max_")) |>
-        ungroup() |>
-        mutate(level = "europe", region = NA_character_, country = NA_character_, 
-               subgroup = NA_character_, subgroup_value = NA_character_) |>
-        select(level, region, country, year, subgroup, subgroup_value, voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg)
-        
-        
-##########################################################################
-# longitudinal analysis:  regions
-##########################################################################        
+means_list <- list()
 
-region_datasets <- list()
+# na is for everyone, without any subgroups
+for (i in names(groups_level)) {
+        for (j in years_ess) {
 
-regions_ess <- unique(sort(df$region))
+                df_year <- df |>
+                        filter(year == j)
 
-for (a in 1:length(years_ess)) {
-        for (b in 1:length(variables_outcome)) {
-                
-                # prepare the dataset
-                df1 <- df |>
-                        filter(year == years_ess[a]) |>
-                        select( region,
-                                variables_outcome[b],
-                                pspwght,
-                                pweight
-                        )
-                
-                # Check if df1 has exactly four columns and none of them are all NA.
-                if (ncol(df1) == 4 &&
-                    !any(sapply(df1, function(x)
-                            all(is.na(
-                                    x
-                            ))))) {
-                        # the design
-                        desing_region <-
-                                svydesign(
-                                        ids = ~ 1,
-                                        data = df1,
-                                        weights = ~ pspwght * pweight
+                if (i == "europe_same") {
+                        df_year <- df_year |>
+                                filter(country %in% countries_same)
+                }
+
+                for (k in vars_outcome) {
+                        for (l in c(NA, vars_subgroup)) {
+
+                                means_ess <- calculate_means(
+                                        data = df_year,
+                                        outcome = k,
+                                        groups = c(groups_level[[i]], na.omit(l))
                                 )
-                        
-                        # the means
-                        means_region <- svyby(
-                                formula = as.formula(
-                                        paste(
-                                                "~",
-                                                variables_outcome[b]
-                                        )
-                                ),
-                                na.rm = TRUE,
-                                by = ~region,
-                                design = desing_region,
-                                FUN = svymean
-                        ) |>
-                                mutate(
-                                        year = years_ess[a]
-                                )
-                        
-                        
-                        # Store the resulting datasets in the list
-                        region_datasets[[paste(
-                                "means_region_",
-                                a,
-                                "_",
-                                b,
-                                sep = ""
-                        )]] <- means_region
-                        
-                } else {
-                        # Skip to the next iteration if the condition is not met.
-                        next
-                }
-                
-        }
-}
 
-
-df_region <- bind_rows(region_datasets) |>
-        filter(!is.na(year)) |>
-        select(region, year, voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg) |>
-        group_by(region, year) |>
-        summarise(across(voted:wrkorg, ~ if(all(is.na(.))) NA else max(., na.rm = TRUE), .names = "max_{.col}")) |>
-        rename_with(~ gsub("^max_", "", .), starts_with("max_")) |>
-        ungroup()|>
-        mutate(level = "region", country = NA_character_, 
-               subgroup = NA_character_, subgroup_value = NA_character_) |>
-        select(level, region, country, year, subgroup, subgroup_value, voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg)
-
-
-##########################################################################
-# longitudinal analysis:  countries
-##########################################################################        
-        
-country_datasets <- list()
-
-for (a in 1:length(years_ess)) {
-        for (b in 1:length(variables_outcome)) {
-                                
-                                # prepare the dataset
-                                df1 <- df |>
-                                        filter(year == years_ess[a]) |>
-                                        select( country,
-                                                variables_outcome[b],
-                                                pspwght
-                                        )
-                                
-                                # Check if df1 has exactly four columns and none of them are all NA.
-                                if (ncol(df1) == 3 &&
-                                    !any(sapply(df1, function(x)
-                                            all(is.na(
-                                                    x
-                                            ))))) {
-                                        # the design
-                                        desing_country <-
-                                                svydesign(
-                                                        ids = ~ 1,
-                                                        data = df1,
-                                                        weights = ~ pspwght
-                                                )
-                                        
-                                        # the means
-                                        means_country <- svyby(
-                                                formula = as.formula(
-                                                        paste(
-                                                                "~",
-                                                                variables_outcome[b]
-                                                        )
-                                                ),
-                                                na.rm = TRUE,
-                                                by = ~country,
-                                                design = desing_country,
-                                                FUN = svymean
-                                        ) |>
-                                                mutate(
-                                                        year = years_ess[a]
-                                                )
-                                        
-                                        
-                                        # Store the resulting datasets in the list
-                                        country_datasets[[paste(
-                                                "means_country_",
-                                                a,
-                                                "_",
-                                                b,
-                                                sep = ""
-                                        )]] <- means_country
-                                        
-                                } else {
-                                        # Skip to the next iteration if the condition is not met.
+                                if (is.null(means_ess)) {
                                         next
                                 }
-                                
-                }
-}
 
-
-df_country <- bind_rows(country_datasets) |>
-        filter(!is.na(year)) |>
-        select(country, year, voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg) |>
-        group_by(country, year) |>
-        summarise(across(voted:wrkorg, ~ if(all(is.na(.))) NA else max(., na.rm = TRUE), .names = "max_{.col}")) |>
-        rename_with(~ gsub("^max_", "", .), starts_with("max_")) |>
-        ungroup() |>
-        mutate(level = "country", region = NA_character_, 
-               subgroup = NA_character_, subgroup_value = NA_character_) |>
-        select(level, region, country, year, subgroup, subgroup_value,voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg)
-        
-
-##########################################################################
-# subgroup analysis: europe
-##########################################################################   
-
-subgroup_europe <- list()
-
-variables_subgroup <- c("uni", "gender", "agea", "electorate", "hinctnta",  "ctzcntr", "brncntr", 
-                        "rlgblg", "dscrgrp", "uemp12m", "mbtru")
-
-for (b in 1:length(years_ess)) {
-        for (c in 1:length(variables_outcome)) {
-                for (d in 1:length(variables_subgroup)) {
-                                
-                                # prepare the dataset
-                                df1 <- df |>
-                                        filter(year == years_ess[b]) |>
-                                        select(
-                                                variables_outcome[c],
-                                                variables_subgroup[d],
-                                                pspwght,
-                                                pweight
-                                        )
-                                
-                                # Check if df1 has exactly four columns and none of them are all NA.
-                                if (ncol(df1) == 4 &&
-                                    !any(sapply(df1, function(x)
-                                            all(is.na(
-                                                    x
-                                            ))))) {
-                                        # the design
-                                        desing_europe <-
-                                                svydesign(
-                                                        ids = ~ 1,
-                                                        data = df1,
-                                                        weights = ~ pspwght * pweight
-                                                )
-                                        
-                                        # the means
-                                        means_europe <- svyby(
-                                                formula = as.formula(
-                                                        paste(
-                                                                "~",
-                                                                variables_outcome[c]
-                                                        )
-                                                ),
-                                                na.rm = TRUE,
-                                                by = as.formula(
-                                                        paste(
-                                                                "~ ",
-                                                                variables_subgroup[d]
-                                                        )
-                                                ),
-                                                design = desing_europe,
-                                                FUN = svymean
-                                        ) |>
-                                                mutate(
-                                                        level = "europe",
-                                                        year = years_ess[b],
-                                                        subgroup = variables_subgroup[d],
-                                                )
-                                        
-                                        
-                                        # Store the resulting datasets in the list
-                                        subgroup_europe[[paste(
-                                                "means_europe_",
-                                                b,
-                                                "_",
-                                                c,
-                                                "_",
-                                                d,
-                                                sep = ""
-                                        )]] <- means_europe
-                                        
-                                } else {
-                                        # Skip to the next iteration if the condition is not met.
-                                        next
-                                }
-                                
-                        }
-                }
-        }
-
-df_europe_subgroup <- bind_rows(subgroup_europe) |>
-        mutate(subgroup_value = case_when(subgroup == "uni" ~ uni,
-                                          subgroup == "gender" ~ gender,
-                                          subgroup == "agea" ~ agea,
-                                          subgroup == "electorate" ~ electorate,
-                                          subgroup == "hinctnta" ~ hinctnta,
-                                          subgroup ==  "ctzcntr" ~ ctzcntr,
-                                          subgroup == "brncntr" ~ brncntr,
-                                          subgroup == "rlgblg" ~ rlgblg,
-                                          subgroup == "dscrgrp" ~ dscrgrp,
-                                          subgroup == "uemp12m" ~ uemp12m,
-                                          subgroup == "mbtru" ~ mbtru)) |>
-        mutate(country = NA_character_, region = NA_character_) |>
-        select(level, region, country, year, subgroup, subgroup_value, voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg) |>
-        group_by(level, region, country, year, subgroup, subgroup_value) |>
-        summarise(across(voted:wrkorg, ~ if(all(is.na(.))) NA else max(., na.rm = TRUE), .names = "max_{.col}")) |>
-        rename_with(~ gsub("^max_", "", .), starts_with("max_"))
-
-##########################################################################
-# subgroup analysis: region
-##########################################################################   
-
-subgroup_region <- list()
-
-for (a in 1:length(regions_ess)) {
-        for (b in 1:length(years_ess)) {
-                for (c in 1:length(variables_outcome)) {
-                        for (d in 1:length(variables_subgroup)) {
-                                
-                                # prepare the dataset
-                                df1 <- df |>
-                                        filter(region == regions_ess[a]) |>
-                                        filter(year == years_ess[b]) |>
-                                        select(
-                                                variables_outcome[c],
-                                                variables_subgroup[d],
-                                                pspwght,
-                                                pweight
-                                        )
-                                
-                                # Check if df1 has exactly four columns and none of them are all NA.
-                                if (ncol(df1) == 4 &&
-                                    !any(sapply(df1, function(x)
-                                            all(is.na(
-                                                    x
-                                            ))))) {
-                                        desing_region <-
-                                                svydesign(
-                                                        ids = ~ 1,
-                                                        data = df1,
-                                                        weights = ~ pspwght * pweight
-                                                )
-                                        
-                                        # the means
-                                        means_region <- svyby(
-                                                formula = as.formula(
-                                                        paste(
-                                                                "~",
-                                                                variables_outcome[c]
-                                                        )
-                                                ),
-                                                na.rm = TRUE,
-                                                by = as.formula(
-                                                        paste(
-                                                                "~ ",
-                                                                variables_subgroup[d]
-                                                        )
-                                                ),
-                                                design = desing_region,
-                                                FUN = svymean
-                                        ) |>
-                                                mutate(
-                                                        level = "region",
-                                                        region = regions_ess[a],
-                                                        year = years_ess[b],
-                                                        subgroup = variables_subgroup[d],
-                                                )
-                                        
-                                        
-                                        # Store the resulting datasets in the list
-                                        subgroup_region[[paste(
-                                                "means_region_",
-                                                a,
-                                                "_",
-                                                b,
-                                                "_",
-                                                c,
-                                                "_",
-                                                d,
-                                                sep = ""
-                                        )]] <- means_region
-                                        
-                                } else {
-                                        # Skip to the next iteration if the condition is not met.
-                                        next
-                                }
-                                
+                                means_list[[paste(i, j, k, l, sep = "_")]] <- means_ess |>
+                                        rename(any_of(c(subgroup_value = na.omit(l)))) |>
+                                        mutate(level = i, outcome = k, subgroup = l)
                         }
                 }
         }
 }
 
-df_region_subgroup <- bind_rows(subgroup_region) |>
-        mutate(subgroup_value = case_when(subgroup == "uni" ~ uni,
-                                          subgroup == "gender" ~ gender,
-                                          subgroup == "agea" ~ agea,
-                                          subgroup == "electorate" ~ electorate,
-                                          subgroup == "hinctnta" ~ hinctnta,
-                                          subgroup ==  "ctzcntr" ~ ctzcntr,
-                                          subgroup == "brncntr" ~ brncntr,
-                                          subgroup == "rlgblg" ~ rlgblg,
-                                          subgroup == "dscrgrp" ~ dscrgrp,
-                                          subgroup == "uemp12m" ~ uemp12m,
-                                          subgroup == "mbtru" ~ mbtru)) |>
-        mutate(country = NA_character_) |>
-        select(level, region, country, year, subgroup, subgroup_value, voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg) |>
-        group_by(level, region, country, year, subgroup, subgroup_value) |>
-        summarise(across(voted:wrkorg, ~ if(all(is.na(.))) NA else max(., na.rm = TRUE), .names = "max_{.col}")) |>
-        rename_with(~ gsub("^max_", "", .), starts_with("max_"))
+# combine and export ------------------------------------------------------
 
-##########################################################################
-# subgroup analysis: country
-##########################################################################   
-
-subgroup_country <- list()
-
-for (a in 1:length(countries_ess)) {
-        for (b in 1:length(years_ess)) {
-                for (c in 1:length(variables_outcome)) {
-                        for (d in 1:length(variables_subgroup)) {
-                                
-                                        # prepare the dataset
-                                        df1 <- df |>
-                                                filter(country == countries_ess[a]) |>
-                                                filter(year == years_ess[b]) |>
-                                                select(
-                                                        variables_outcome[c],
-                                                        variables_subgroup[d],
-                                                        pspwght
-                                                )
-                                        
-                                        # Check if df1 has exactly four columns and none of them are all NA.
-                                        if (ncol(df1) == 3 &&
-                                            !any(sapply(df1, function(x)
-                                                    all(is.na(
-                                                            x
-                                                    ))))) {
-                                                # the design
-                                                desing_country <-
-                                                        svydesign(
-                                                                ids = ~ 1,
-                                                                data = df1,
-                                                                weights = ~ pspwght
-                                                        )
-                                                
-                                                # the means
-                                                means_country <- svyby(
-                                                        formula = as.formula(
-                                                                paste(
-                                                                        "~",
-                                                                        variables_outcome[c]
-                                                                )
-                                                        ),
-                                                        na.rm = TRUE,
-                                                        by = as.formula(
-                                                                paste(
-                                                                        "~ ",
-                                                                        variables_subgroup[d]
-                                                                )
-                                                        ),
-                                                        design = desing_country,
-                                                        FUN = svymean
-                                                ) |>
-                                                        mutate(
-                                                                country = countries_ess[a],
-                                                                year = years_ess[b],
-                                                                subgroup = variables_subgroup[d],
-                                                        )
-                                                
-                                                
-                                                # Store the resulting datasets in the list
-                                                subgroup_country[[paste(
-                                                        "means_country_",
-                                                        a,
-                                                        "_",
-                                                        b,
-                                                        "_",
-                                                        c,
-                                                        "_",
-                                                        d,
-                                                        sep = ""
-                                                )]] <- means_country
-                                                
-                                        } else {
-                                                # Skip to the next iteration if the condition is not met.
-                                                next
-                                        }
-                                        
-                                }
-                        }
-                }
-        }
-        
-df_country_subgroup <- bind_rows(subgroup_country) |>
-        mutate(subgroup_value = case_when(subgroup == "uni" ~ uni,
-                                          subgroup == "gender" ~ gender,
-                                          subgroup == "agea" ~ agea,
-                                          subgroup == "electorate" ~ electorate,
-                                          subgroup == "hinctnta" ~ hinctnta,
-                                          subgroup ==  "ctzcntr" ~ ctzcntr,
-                                          subgroup == "brncntr" ~ brncntr,
-                                          subgroup == "rlgblg" ~ rlgblg,
-                                          subgroup == "dscrgrp" ~ dscrgrp,
-                                          subgroup == "uemp12m" ~ uemp12m,
-                                          subgroup == "mbtru" ~ mbtru)) |>
-        mutate(level = "country", region = NA_character_,
-               subgroup_value = factor(subgroup_value, levels = c("Yes", "No", 
-                                                                  "Male", "Female", 
+# for each outcome, there is the mean, standard error (_se), and number of respondents (_n)
+ess_means <- bind_rows(means_list) |>
+        mutate(subgroup_value = factor(subgroup_value, levels = c("Yes", "No",
+                                                                  "Male", "Female",
                                                                   "Voted", "Didn't\nVote", "Not\nEligible",
                                                                   "Below\nMedian", "At or Above\nMedian"))) |>
-        select(level, region, country, year, subgroup, subgroup_value, voted, contplt, 
-               badge, demo, bghtprd, sgnptit, bctprd, donprty, pstplonl, volunfp,
-               ilglpst, wrkprty, wrkorg) |>
-        group_by(level, region, country, year, subgroup, subgroup_value) |>
-        summarise(across(voted:wrkorg, ~ if(all(is.na(.))) NA else max(., na.rm = TRUE), .names = "max_{.col}")) |>
-        rename_with(~ gsub("^max_", "", .), starts_with("max_"))
+        pivot_wider(id_cols = c("level", "region", "country", "year", "subgroup", "subgroup_value"),
+                    names_from = "outcome", values_from = c("mean", "se", "n"),
+                    names_glue = "{outcome}_{.value}") |>
+        rename_with(~ gsub("_mean$", "", .), ends_with("_mean")) |>
+        arrange(level, region, country, subgroup, subgroup_value, year) |>
+        left_join(turnout_all, by = c("level", "region", "country", "year"))
 
-df_all <- rbind(df_europe, df_region, df_country, df_europe_subgroup, df_region_subgroup, df_country_subgroup) |>
-        left_join(idea_combined, by = c("level", "region", "country", "year"))
-
-export(df_all, "ess_means.Rdata")
+export(ess_means, "ess_means.Rdata")
