@@ -65,7 +65,7 @@ See [the app notes](notes.md) for the definitions and [the data preparation scri
 
 ## Running the app on your computer
 
-The data are not included in this repository, so they need to be downloaded and prepared once.
+The data is not included in this repository, so they need to be downloaded and prepared once.
 
 1. Install [R](https://www.r-project.org), download or clone this repository, and open R in its main directory. Install the packages below.
 
