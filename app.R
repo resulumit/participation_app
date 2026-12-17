@@ -54,70 +54,75 @@ ui <- fluidPage(
                  "by", a("Resul Umit", href = "https://resulumit.com")),
         
         sidebarLayout(
-                sidebarPanel(
+                # hide the dropdowns in the notes, where there is nothing to select
+                column(4,
+                       conditionalPanel(
+                               condition = "input.tabs != 'Notes'",
+                               wellPanel(
+                                        conditionalPanel(
+                                                condition = "input.tabs == 'Longitudinal Analysis'",
+                                
+                                                dropdown_level(1, ess_regions, ess_countries, ess_countries_same),
+                                
+                                                dropdown_multiple("participationDropdown1", "Participation Forms",
+                                                                  choices = label_choices(all_labels),
+                                                                  selected = c("voted", "contplt"))
+                                        ),
                         
-                        conditionalPanel(
-                                condition = "input.tabs == 'Longitudinal Analysis'",
+                                        conditionalPanel(
+                                                condition = "input.tabs == 'Subgroup Analysis'",
                                 
-                                dropdown_level(1, ess_regions, ess_countries, ess_countries_same),
+                                                dropdown_level(2, ess_regions, ess_countries, ess_countries_same),
                                 
-                                dropdown_multiple("participationDropdown1", "Participation Forms",
-                                                  choices = label_choices(all_labels),
-                                                  selected = c("voted", "contplt"))
-                        ),
+                                                selectInput("subgroupDropdown2",
+                                                            label = "Respondent Subgroup",
+                                                            choices = label_choices(subgroup_labels),
+                                                            selected = "uni"),
+                                
+                                                selectInput("participationDropdown2",
+                                                            label = "Participation Form",
+                                                            choices = label_choices(participation_labels),
+                                                            selected = "voted"),
+                                
+                                                dropdown_multiple("yearsDropdown2", "Year(s)", 
+                                                                  choices = ess_years,
+                                                                  selected = max(ess_years))
+                                        ),
                         
-                        conditionalPanel(
-                                condition = "input.tabs == 'Subgroup Analysis'",
+                                        conditionalPanel(
+                                                condition = "input.tabs == 'Correlation Analysis'",
                                 
-                                dropdown_level(2, ess_regions, ess_countries, ess_countries_same),
+                                                selectInput("pointsDropdown3",
+                                                            label = "Each Point Is",
+                                                            choices = c("A year" = "year", 
+                                                                        "A country" = "country"),
+                                                            selected = "year"),
                                 
-                                selectInput("subgroupDropdown2",
-                                            label = "Respondent Subgroup",
-                                            choices = label_choices(subgroup_labels),
-                                            selected = "uni"),
+                                                conditionalPanel(
+                                                        condition = "input.pointsDropdown3 == 'year'",
+                                                        dropdown_level(3, ess_regions, ess_countries, ess_countries_same)
+                                                ),
                                 
-                                selectInput("participationDropdown2",
-                                            label = "Participation Form",
-                                            choices = label_choices(participation_labels),
-                                            selected = "voted"),
+                                                conditionalPanel(
+                                                        condition = "input.pointsDropdown3 == 'country'",
+                                                        dropdown_multiple("pointsCountries3", "Countries", ess_countries)
+                                                ),
                                 
-                                dropdown_multiple("yearsDropdown2", "Year(s)", 
-                                                  choices = ess_years,
-                                                  selected = max(ess_years))
-                        ),
-                        
-                        conditionalPanel(
-                                condition = "input.tabs == 'Correlation Analysis'",
+                                                selectInput("yDropdown3",
+                                                            label = "Y Axis",
+                                                            choices = label_choices(all_labels),
+                                                            selected = "voted"),
                                 
-                                selectInput("pointsDropdown3",
-                                            label = "Each Point Is",
-                                            choices = c("A year" = "year", 
-                                                        "A country" = "country"),
-                                            selected = "year"),
+                                                selectInput("xDropdown3",
+                                                            label = "X Axis",
+                                                            choices = label_choices(all_labels),
+                                                            selected = "contplt"),
                                 
-                                conditionalPanel(
-                                        condition = "input.pointsDropdown3 == 'year'",
-                                        dropdown_level(3, ess_regions, ess_countries, ess_countries_same)
-                                ),
-                                
-                                conditionalPanel(
-                                        condition = "input.pointsDropdown3 == 'country'",
-                                        dropdown_multiple("pointsCountries3", "Countries", ess_countries)
-                                ),
-                                
-                                selectInput("yDropdown3",
-                                            label = "Y Axis",
-                                            choices = label_choices(all_labels),
-                                            selected = "voted"),
-                                
-                                selectInput("xDropdown3",
-                                            label = "X Axis",
-                                            choices = label_choices(all_labels),
-                                            selected = "contplt"),
-                                
-                                dropdown_multiple("yearsDropdown3", "Year(s)", 
-                                                  choices = ess_years)
-                        )
+                                                dropdown_multiple("yearsDropdown3", "Year(s)", 
+                                                                  choices = ess_years)
+                                        )
+                               )
+                       )
                 ),
                 
                 mainPanel(

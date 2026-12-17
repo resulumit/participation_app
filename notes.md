@@ -29,4 +29,6 @@ For each type of election, the app carries the last available figure forward unt
 
 [Resul Umit](https://resulumit.com/) developed the app for teaching and learning in 2023. The [GitHub repository](https://github.com/resulumit/participation_app) includes the app and the code used to prepare the data.
 
-If you use this app in your teaching, I would be very interested to hear from you. You can email me at [resul.umit@durham.ac.uk](mailto:resul.umit@durham.ac.uk).
+If you use this app in your learning or teaching, I would be very interested to hear from you: what you used it for, what worked, and what did not. You can email me at [resul.umit@durham.ac.uk](mailto:resul.umit@durham.ac.uk).
+
+To report an error or suggest an improvement, you can also [open an issue](https://github.com/resulumit/participation_app/issues) on GitHub.
