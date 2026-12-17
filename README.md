@@ -10,7 +10,7 @@ The app is available at <https://resulumit-participation.share.connect.posit.clo
 - **Subgroup Analysis** lets you compare groups within a population.
 - **Correlation Analysis** lets you see whether two percentages rise and fall together, over the years or across countries.
 
-Each analysis has a plot, which you can download, and a table. Choose a country, a region or Europe. The *Notes* tab explains how the figures are calculated and which comparisons are available.
+Each analysis has a plot, which you can download, and a table. Choose a country, a region, or Europe. The *Notes* tab explains how the figures are calculated and which comparisons are available.
 
 ## Teaching with the app
 
@@ -47,7 +47,7 @@ A few things to keep in mind:
 - Not every country took part in every round, and not every question was asked in every round. Changes in the averages for Europe and its regions can therefore reflect changes in the countries included.
 - ESS respondents report their own participation. International IDEA records turnout from election results. The two sources measure voting differently.
 
-See [the app notes](notes.md) for the definitions and [the data preparation script](data_cleaning.R) for cleaning, recoding and weighting. ESS data are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Check the terms of use and citation requirements for each dataset before reusing it.
+See [the app notes](notes.md) for the definitions and [the data preparation script](data_cleaning.R) for cleaning, recoding, and weighting. ESS data are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Check the terms of use and citation requirements for each dataset before reusing it.
 
 ## Files
 
@@ -67,7 +67,7 @@ See [the app notes](notes.md) for the definitions and [the data preparation scri
 
 The data are not included in this repository, so they need to be downloaded and prepared once.
 
-1. Install [R](https://www.r-project.org), download or clone this repository and open R in its main directory. Install the packages below.
+1. Install [R](https://www.r-project.org), download or clone this repository, and open R in its main directory. Install the packages below.
 
    ```r
    install.packages(c("rio", "tidyverse", "shiny", "shinyWidgets", "markdown",
@@ -82,7 +82,7 @@ The data are not included in this repository, so they need to be downloaded and 
 
 5. Start the app with `shiny::runApp()`.
 
-To add a survey variable, check its coding across rounds. Update the import list, recoding and relevant outcome or subgroup list in `data_cleaning.R`. Add its label in `R/labels.R` and document any choices in `notes.md`. Rebuild the data and check both the plot and table before teaching with it.
+To add a survey variable, check its coding across rounds. Update the import list, recoding, and relevant outcome or subgroup list in `data_cleaning.R`. Add its label in `R/labels.R` and document any choices in `notes.md`. Rebuild the data and check both the plot and table before teaching with it.
 
 ## Feedback
 

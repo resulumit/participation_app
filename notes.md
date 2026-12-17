@@ -14,7 +14,7 @@
 
 **Voted in the last national election** comes from the ESS. It is the percentage of eligible respondents who reported voting, among those who answered yes or no.
 
-**Turnout (electoral data)** comes from [International IDEA](https://www.idea.int/data-tools/data/voter-turnout-database). It measures votes cast as a percentage of registered voters. The app shows parliamentary, presidential and European Parliament elections separately. There is no survey respondent count for these figures.
+**Turnout (electoral data)** comes from [International IDEA](https://www.idea.int/data-tools/data/voter-turnout-database). It measures votes cast as a percentage of registered voters. The app shows parliamentary, presidential, and European Parliament elections separately. There is no survey respondent count for these figures.
 
 For each type of election, the app carries the last available figure forward until another election is recorded. A figure shown for a survey year may therefore refer to an earlier election. If two elections of the same type took place in one year, the app uses their average. Regional and European averages weight countries by voting-age population.
 
