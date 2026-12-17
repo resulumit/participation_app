@@ -2,7 +2,7 @@
 
 A Shiny app to explore how people take part in politics across Europe, with data from 38 countries across 11 survey rounds labelled 2002 to 2023. It is designed for teaching and learning, and does not require any experience with statistics or programming.
 
-The app is available at <https://resulumit-participation.share.connect.posit.cloud/>.
+The app is available at <https://resulumit-participation.share.connect.posit.cloud>.
 
 ## What you can explore
 
@@ -10,7 +10,7 @@ The app is available at <https://resulumit-participation.share.connect.posit.clo
 - **Subgroup Analysis** lets you compare groups within a population.
 - **Correlation Analysis** lets you see whether two percentages rise and fall together, over the years or across countries.
 
-Each analysis has a plot and a table. Choose a country, a region or Europe. The *Notes* tab explains how the figures are calculated and which comparisons are available.
+Each analysis has a plot, which you can download, and a table. Choose a country, a region or Europe. The *Notes* tab explains how the figures are calculated and which comparisons are available.
 
 ## Teaching with the app
 
@@ -59,6 +59,7 @@ See [the app notes](notes.md) for the definitions and [the data preparation scri
 | `R/plots.R` | Plots |
 | `R/tables.R` | Tables |
 | `R/messages.R` | Messages shown when there is nothing to plot |
+| `R/downloads.R` | Download buttons for the plots |
 | `data_cleaning.R` | Prepares the data for the app |
 | `notes.md` | Text of the *Notes* tab |
 

@@ -1,6 +1,6 @@
 # load the required libraries ---------------------------------------------
 
-# labels, dropdowns, plots, tables, and messages are in the R folder, which shiny loads by itself
+# labels, dropdowns, plots, tables, messages, and downloads are in the R folder, which shiny loads by itself
 
 library(rio)
 library(tidyverse)
@@ -33,7 +33,9 @@ panel_analysis <- function(title, id, description) {
                  br(),
                  helpText(description),
                  tabsetPanel(type = "pills",
-                             tabPanel("Plot", plotOutput(paste0(id, "Plot"))),
+                             tabPanel("Plot", 
+                                      div(align = "right", uiOutput(paste0(id, "Button"))),
+                                      plotOutput(paste0(id, "Plot"))),
                              tabPanel("Table", 
                                       br(),
                                       helpText("Percentages are weighted.",
@@ -200,17 +202,24 @@ server <- function(input, output, session) {
                         filter(if_any(all_of(input$participationDropdown1), ~ !is.na(.)))
         })
         
-        output$longitudinalPlot <- renderPlot({
+        longitudinal_plot <- reactive({
                 
                 plot_longitudinal(longitudinal_data(),
                                   participation = input$participationDropdown1, 
                                   level = input$levelOfAnalysis1,
                                   years = ess_years)
-                
-        }, height = function() { 
+        })
+        
+        longitudinal_height <- reactive({
                 
                 height_level(input$levelOfAnalysis1, input$regionsDropdown1, input$countriesDropdown1)
         })
+        
+        output$longitudinalPlot <- renderPlot(longitudinal_plot(), height = function() longitudinal_height())
+        
+        output$longitudinalButton <- button_download("longitudinalDownload", longitudinal_plot)
+        
+        output$longitudinalDownload <- download_plot("longitudinal", longitudinal_plot, longitudinal_height)
         
         output$longitudinalTable <- renderTable({
                 
@@ -264,18 +273,25 @@ server <- function(input, output, session) {
                         need_data(input$participationDropdown2)
         })
         
-        output$subgroupPlot <- renderPlot({
+        subgroup_plot <- reactive({
                 
                 plot_subgroup(subgroup_data(),
                               participation = input$participationDropdown2,
                               subgroup = input$subgroupDropdown2,
                               level = input$levelOfAnalysis2,
                               years = input$yearsDropdown2)
-                
-        }, height = function() { 
+        })
+        
+        subgroup_height <- reactive({
                 
                 height_level(input$levelOfAnalysis2, input$regionsDropdown2, input$countriesDropdown2)
         })
+        
+        output$subgroupPlot <- renderPlot(subgroup_plot(), height = function() subgroup_height())
+        
+        output$subgroupButton <- button_download("subgroupDownload", subgroup_plot)
+        
+        output$subgroupDownload <- download_plot("subgroup", subgroup_plot, subgroup_height)
         
         output$subgroupTable <- renderTable({
                 
@@ -361,7 +377,7 @@ server <- function(input, output, session) {
                         need_data(c(input$xDropdown3, input$yDropdown3))
         })
         
-        output$correlationPlot <- renderPlot({
+        correlation_plot <- reactive({
                 
                 correlation_data() |>
                         need_points(input$xDropdown3, input$yDropdown3, input$pointsDropdown3) |>
@@ -370,8 +386,9 @@ server <- function(input, output, session) {
                                          level = correlation_level(),
                                          years = input$yearsDropdown3,
                                          points = input$pointsDropdown3)
-                
-        }, height = function() { 
+        })
+        
+        correlation_height <- reactive({
                 
                 if (input$pointsDropdown3 == "country") {
                         height_years(input$yearsDropdown3)
@@ -379,6 +396,12 @@ server <- function(input, output, session) {
                         height_level(input$levelOfAnalysis3, input$regionsDropdown3, input$countriesDropdown3)
                 }
         })
+        
+        output$correlationPlot <- renderPlot(correlation_plot(), height = function() correlation_height())
+        
+        output$correlationButton <- button_download("correlationDownload", correlation_plot)
+        
+        output$correlationDownload <- download_plot("correlation", correlation_plot, correlation_height)
         
         output$correlationTable <- renderTable({
                 
